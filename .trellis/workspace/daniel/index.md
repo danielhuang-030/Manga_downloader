@@ -8,8 +8,8 @@
 
 <!-- @@@auto:current-status -->
 - **Active File**: `journal-1.md`
-- **Total Sessions**: 8
-- **Last Active**: 2026-04-12
+- **Total Sessions**: 9
+- **Last Active**: 2026-07-18
 <!-- @@@/auto:current-status -->
 
 ---
@@ -19,7 +19,7 @@
 <!-- @@@auto:active-documents -->
 | File | Lines | Status |
 |------|-------|--------|
-| `journal-1.md` | ~273 | Active |
+| `journal-1.md` | ~306 | Active |
 <!-- @@@/auto:active-documents -->
 
 ---
@@ -27,8 +27,9 @@
 ## Session History
 
 <!-- @@@auto:session-history -->
-| # | Date | Title | Commits |
-|---|------|-------|---------|
+| # | Date | Title | Commits | Branch |
+|---|------|-------|---------|--------|
+| 9 | 2026-07-18 | 升級 Trellis 至 0.6.7 | `efcd0e6` | `master` |
 | 8 | 2026-04-12 | Web UI: cooperative download stop | `8070a9f` |
 | 7 | 2026-04-11 | Web UI/UX 優化與 sp flow 收尾 | `d4ef654` |
 | 6 | 2026-04-07 | Web UI：FastAPI、.env、SSE 進度與 Docker | `dbc4dff`, `1f82c7e` |

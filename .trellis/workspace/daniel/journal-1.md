@@ -271,3 +271,36 @@ POST /api/download/stop; cancel_event through download_runner/Downloader; run_ca
 ### Next Steps
 
 - None - task complete
+
+
+## Session 9: 升級 Trellis 至 0.6.7
+
+**Date**: 2026-07-18
+**Task**: 升級 Trellis 至 0.6.7
+**Branch**: `master`
+
+### Summary
+
+完成 Trellis 0.6.7 升級與 Trellis Helper 整合，保留 Helper 的 sp flow workflow overlay，驗證 Codex/Cursor hooks 與任務工具，並封存舊遷移任務。
+
+### Main Changes
+
+- Detailed change bullets were not supplied; see the summary above.
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `efcd0e6` | (see git log) |
+
+### Testing
+
+- Validation was not recorded for this session.
+
+### Status
+
+[OK] **Completed**
+
+### Next Steps
+
+- None - task complete
