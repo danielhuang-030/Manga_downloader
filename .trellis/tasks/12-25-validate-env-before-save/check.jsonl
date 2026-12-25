@@ -1,0 +1,4 @@
+{"file":".trellis/spec/backend/error-handling.md","reason":"確認失敗回應及下載啟動行為不受影響"}
+{"file":".trellis/spec/backend/quality-guidelines.md","reason":"檢查最小修正範圍與回歸測試"}
+{"file":".trellis/spec/backend/logging-guidelines.md","reason":"確認測試資料隔離與機密保護"}
+{"file":".trellis/spec/guides/cross-layer-thinking-guide.md","reason":"複核驗證失敗和寫入失敗時的可觀察結果"}

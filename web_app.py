@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import json
+import os
 import queue
 import threading
 import uuid
@@ -14,8 +15,8 @@ from fastapi.responses import FileResponse, RedirectResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from config import load_manga_config
-from env_store import merge_write_dotenv, read_managed_values
+from config import load_manga_config, validated_dotenv_values
+from env_store import read_managed_values, render_merged_dotenv, replace_dotenv_text
 from manga_env import (
     append_parsed_id_to_manga_ids,
     extract_viewer_id_from_url,
@@ -70,15 +71,13 @@ def api_put_env(body: dict):
         del str_body["MANGA_COOKIES"]
 
     try:
-        merge_write_dotenv(ENV_PATH, str_body)
+        text = render_merged_dotenv(ENV_PATH, str_body)
+        values = validated_dotenv_values(text)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e)) from e
 
-    try:
-        load_manga_config(str(ENV_PATH))
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e)) from e
-
+    replace_dotenv_text(ENV_PATH, text)
+    os.environ.update(values)
     return {"ok": True}
 
 

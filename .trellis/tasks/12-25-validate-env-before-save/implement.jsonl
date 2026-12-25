@@ -1,0 +1,4 @@
+{"file":".trellis/spec/backend/quality-guidelines.md","reason":"維持既有模組邊界與機密保護，測試依當前專案執行"}
+{"file":".trellis/spec/backend/logging-guidelines.md","reason":"避免 Cookie 與行程設定進入紀錄"}
+{"file":".trellis/spec/guides/code-reuse-thinking-guide.md","reason":"共用既有解析、合併和原子寫入方式"}
+{"file":".trellis/spec/guides/cross-layer-thinking-guide.md","reason":"追蹤 Web、記憶體、檔案和下載入口的讀寫順序"}

@@ -1,9 +1,11 @@
 """web_app — FastAPI TestClient（需已安裝 fastapi）。"""
 
 import json
+import os
 import threading
 import time
 import uuid
+from unittest.mock import patch
 
 import pytest
 
@@ -62,6 +64,101 @@ def test_api_put_env_updates_and_validates(tmp_path, monkeypatch):
     text = (tmp_path / ".env").read_text(encoding="utf-8")
     assert "MANGA_RES=800x600" in text
     assert "MANGA_SLEEP_TIME=1.5" in text
+
+
+@pytest.fixture
+def env_file(tmp_path, monkeypatch):
+    import web_app
+
+    path = tmp_path / ".env"
+    monkeypatch.setattr(web_app, "ENV_PATH", path)
+    with patch.dict(os.environ, clear=True):
+        yield path
+
+
+@pytest.mark.parametrize("existing", [True, False], ids=["existing", "first"])
+def test_invalid_save_preserves_state(env_file, existing):
+    import web_app
+
+    body = {"MANGA_IDS": "2"}
+    if existing:
+        _write_minimal_env(env_file)
+        old = web_app.load_manga_config(str(env_file))
+        original = env_file.read_bytes()
+        body["MANGA_RES"] = "bad"
+
+    before = dict(os.environ)
+    with TestClient(web_app.app) as client:
+        result = client.put("/api/env", json=body)
+
+    assert result.status_code == 400
+    assert set(env_file.parent.iterdir()) == ({env_file} if existing else set())
+    assert dict(os.environ) == before
+    if existing:
+        assert env_file.read_bytes() == original
+        assert web_app.load_manga_config(str(env_file)) == old
+
+
+def test_valid_partial_save_preserves_cookie_and_comments(env_file):
+    import web_app
+
+    _write_minimal_env(env_file)
+    with env_file.open("a", encoding="utf-8") as f:
+        f.write("# keep\nEXTRA_TEST_KEY=kept\n")
+    os.environ["MANGA_IDS"] = "old"
+    os.environ["ONLY_IN_PROCESS"] = "local"
+    body = {
+        "MANGA_IDS": "2,3",
+        "MANGA_COOKIES": "***masked***",
+        "MANGA_HEADLESS": "old",
+    }
+    with TestClient(web_app.app) as client:
+        result = client.put("/api/env", json=body)
+        assert result.status_code == 200
+        assert result.json() == {"ok": True}
+        assert client.get("/api/env").json()["MANGA_COOKIES"] == "***masked***"
+
+    text = env_file.read_text(encoding="utf-8")
+    assert "# keep\nEXTRA_TEST_KEY=kept" in text
+    assert "MANGA_COOKIES=a=b" in text
+    assert "ONLY_IN_PROCESS" not in text
+    assert os.environ["MANGA_IDS"] == "2,3"
+    assert os.environ["MANGA_HEADLESS"] == "old"
+    assert web_app.load_manga_config(str(env_file)).viewer_ids == ["2", "3"]
+
+
+def test_save_uses_process_cookie_without_writing_it(env_file):
+    import web_app
+
+    os.environ["MANGA_COOKIES"] = "session=example"
+    body = {"MANGA_IDS": "2", "MANGA_RES": "800x600", "MANGA_SLEEP_TIME": "1"}
+    with TestClient(web_app.app) as client:
+        result = client.put("/api/env", json=body)
+
+    assert result.status_code == 200
+    assert "MANGA_COOKIES" not in env_file.read_text(encoding="utf-8")
+    assert web_app.load_manga_config(str(env_file)).cookies == "session=example"
+
+
+def test_replace_failure_preserves_state(env_file, monkeypatch):
+    import web_app
+
+    _write_minimal_env(env_file)
+    web_app.load_manga_config(str(env_file))
+    original = env_file.read_bytes()
+    before = dict(os.environ)
+
+    def fail_replace(src, dst):
+        raise OSError("模擬檔案替換失敗")
+
+    monkeypatch.setattr("env_store.os.replace", fail_replace)
+    with TestClient(web_app.app, raise_server_exceptions=False) as client:
+        result = client.put("/api/env", json={"MANGA_IDS": "2"})
+
+    assert result.status_code == 500
+    assert env_file.read_bytes() == original
+    assert dict(os.environ) == before
+    assert set(env_file.parent.iterdir()) == {env_file}
 
 
 def test_api_download_start_conflict(tmp_path, monkeypatch):

@@ -1,0 +1,30 @@
+{
+  "id": "validate-env-before-save",
+  "name": "validate-env-before-save",
+  "title": "設定驗證失敗時保留原有有效設定",
+  "description": "修正審查第 2 項，Web 儲存無效設定時保留檔案及行程有效值。",
+  "status": "in_progress",
+  "dev_type": null,
+  "scope": null,
+  "package": null,
+  "priority": "P1",
+  "creator": "daniel",
+  "assignee": "daniel",
+  "createdAt": "2026-12-25",
+  "completedAt": null,
+  "branch": "fix/validate-env-before-save",
+  "base_branch": "fix/download-outcome",
+  "worktree_path": null,
+  "commit": null,
+  "pr_url": null,
+  "subtasks": [],
+  "children": [],
+  "parent": "12-25-full-project-review",
+  "relatedFiles": [],
+  "notes": "",
+  "meta": {
+    "issue": "5",
+    "issue_url": "https://github.com/danielhuang-030/Manga_downloader/issues/5"
+  },
+  "workflow": "sp-flow"
+}

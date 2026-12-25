@@ -5,7 +5,9 @@ from __future__ import annotations
 
 import os
 import re
+from contextlib import suppress
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 
 _LINE_KEY_RE = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*)=(.*)$")
 
@@ -66,10 +68,18 @@ def merge_write_dotenv(
     *,
     managed_keys: frozenset[str] | None = None,
 ) -> None:
-    """
-    將 updates 合併寫入 path：已存在的鍵替換該行，否則於檔尾附加。
-    僅允許 managed_keys 內的鍵；其餘鍵與註解盡量保留。
-    """
+    """合併並寫入指定鍵，允許僅更新部分設定。"""
+    data = render_merged_dotenv(path, updates, managed_keys=managed_keys)
+    replace_dotenv_text(path, data)
+
+
+def render_merged_dotenv(
+    path: str | Path,
+    updates: dict[str, str],
+    *,
+    managed_keys: frozenset[str] | None = None,
+) -> str:
+    """合併允許更新的設定，保留其他鍵與註解，僅回傳待寫文字。"""
     keys = managed_keys or MANAGED_KEYS
     unknown = set(updates) - keys
     if unknown:
@@ -103,8 +113,12 @@ def merge_write_dotenv(
                 lines[-1] = lines[-1] + "\n"
             lines.append(new_line)
 
-    tmp = path.with_name(path.name + ".tmp")
-    data = "".join(lines)
+    return "".join(lines)
+
+
+def replace_dotenv_text(path: str | Path, data: str) -> None:
+    """原子替換整份設定，並盡量保留原檔案擁有者。"""
+    path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
 
     owner: tuple[int, int] | None = None
@@ -115,8 +129,18 @@ def merge_write_dotenv(
         pst = path.parent.stat()
         owner = (pst.st_uid, pst.st_gid)
 
-    tmp.write_text(data, encoding="utf-8")
-    os.replace(tmp, path)
+    tmp = NamedTemporaryFile(
+        mode="w", encoding="utf-8", dir=path.parent, prefix=path.name + ".", delete=False,
+    )
+    try:
+        with tmp:
+            tmp.write(data)
+        os.replace(tmp.name, path)
+    except BaseException:
+        # 只清理本次建立的檔案，保留原始寫入或替換錯誤。
+        with suppress(OSError):
+            os.unlink(tmp.name)
+        raise
 
     if owner is not None:
         uid, gid = owner

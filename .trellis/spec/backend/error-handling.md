@@ -41,3 +41,29 @@
 ## 常見錯誤與修正
 
 在 `download_book()` 直接發出 `run_error` 後返回，會讓 SSE 提前關閉並讓外層繼續下一冊。應在單冊處理完除錯資訊後用 `raise` 傳遞原例外，由批次層清理與判定結果。Web 接到同一例外時，若已有錯誤事件就沿用，避免重複入列。
+
+## Web 設定儲存失敗
+
+### 適用介面
+
+`PUT /api/env` 接收設定鍵的局部更新。沿用 `env_store.MANAGED_KEYS` 限制，`MANGA_COOKIES` 的遮罩字串 `***masked***` 表示保留原值。不得將行程中的其他設定或測試機密寫入檔案或紀錄。
+
+### 驗證與寫入順序
+
+1. 用 `render_merged_dotenv(path, updates)` 產生保留原有註解和非管理鍵的完整文字。
+2. 以 `validated_dotenv_values(text)` 在記憶體中解析同一份文字。非 None 的值覆蓋環境副本，保留明確的空字串。交給與 CLI 共用的 `parse_manga_config(env)` 驗證。
+3. 用 `replace_dotenv_text(path, text)` 寫入同目錄的專屬暫存檔，執行 `os.replace`，再盡力還原擁有者。Linux 下儲存後通常為 0600，跨帳號共用時須確認讀取權限。
+4. 替換成功才將已解析的檔案值套用至 `os.environ`，包括 `MANGA_HEADLESS`。不得把環境副本反向存入檔案。
+
+### 結果與回歸檢查
+
+| 情境 | 回應 | 應驗證的狀態 |
+|---|---|---|
+| 局部更新有效 | 200 | 新值生效，遮罩保留 Cookie，僅來自行程的 Cookie 不寫回檔案 |
+| 初次設定缺少必填值 | 400 | 不建立檔案，行程不變 |
+| 新 ID 與無效解析度同時送出 | 400 | 原檔和行程均不變，可用舊設定啟動 |
+| 寫入或替換發生 OSError | 500 | 不套用新行程值，盡力清除本次暫存檔並保留原始錯誤 |
+
+不要先呼叫 `merge_write_dotenv()` 再用 `load_manga_config(path)` 驗證。前者立即寫檔，後者會先改動行程環境。儲存前應使用上述記憶體驗證流程。直接載入時仍維持無路徑的 CLI 以環境為優先、明確指定檔案時以檔案值為優先。
+
+在隔離副本執行 `python -m pytest -q tests/test_config.py tests/test_env_store.py tests/test_web_app.py`。失敗案例須在重新載入舊設定前先檢查檔案內容與行程值，避免重新載入掩蓋污染。
