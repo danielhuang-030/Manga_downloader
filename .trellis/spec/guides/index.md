@@ -24,8 +24,9 @@ These guides help you **ask the right questions before coding**.
 | [Code Reuse Thinking Guide](./code-reuse-thinking-guide.md) | Identify patterns and reduce duplication | When you notice repeated patterns |
 | [Cross-Layer Thinking Guide](./cross-layer-thinking-guide.md) | Think through data flow across layers | Features spanning multiple layers |
 | [Cross-Platform Thinking Guide](./cross-platform-thinking-guide.md) | Catch platform-specific assumptions | Scripts, paths, commands |
-| [Superpowers–Trellis Integration](./superpowers-trellis-integration.md) | Combine [Superpowers](https://github.com/obra/superpowers) skills with Trellis workflow | When using Superpowers TDD/planning/debug/verification with this project |
+| [Superpowers–Trellis Integration](./superpowers-trellis-integration.md) | Detailed rules and tool guidance for opt-in sp flow | After reading the sp flow workflow entrypoint |
 | [Custom Guide](./custom-guide.md) | Project-specific notes, conventions, and custom skill references | When working on project-specific patterns not covered by other guides |
+| [sp flow](../../workflows/sp-flow.md) | Selected sp flow workflow and gate order | When the active task pins `task.json.workflow` to `sp-flow` |
 ---
 
 ## Quick Reference: Thinking Triggers
@@ -62,10 +63,7 @@ These guides help you **ask the right questions before coding**.
 
 ### When to Use Superpowers + Trellis
 
-- [ ] Starting a new feature (brainstorming → writing-plans → TDD)
-- [ ] Debugging or test failure (systematic-debugging before changing code)
-- [ ] Claiming work complete (verification-before-completion first)
-- [ ] Finishing a branch or PR (finishing-a-development-branch)
+- [ ] You are already following [sp flow](../../workflows/sp-flow.md) and need detailed gate rules, Superpowers skill mapping, or failure conditions.
 
 → Read [Superpowers–Trellis Integration](./superpowers-trellis-integration.md)
 
@@ -100,3 +98,9 @@ Found a new "didn't think of that" moment? Add it to the relevant guide.
 ---
 
 **Core Principle**: 30 minutes of thinking saves 3 hours of debugging.
+
+<!-- HELPER_PLUGINS:START -->
+## Helper 共用擴充
+
+處理 Trellis 任務時，先閱讀 [Helper 擴充索引](./plugins/index.md)，再依使用條件載入相關指引。
+<!-- HELPER_PLUGINS:END -->
