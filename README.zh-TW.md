@@ -51,6 +51,8 @@ pip install -r requirements-dev.txt
 
 ### 以容器執行測試（建議與 CI 一致）
 
+映像只打包執行環境和相依套件，建置時僅從專案複製兩份套件清單。兩個 Compose 服務都會在執行時將專案掛載到 `/app`，以讀取程式碼、測試與本機設定。直接使用 `docker run` 時需自行掛載專案到相同位置。
+
 需已安裝 **Docker** 與 **Docker Compose**。於專案根目錄，**建議一律透過 `./scripts/compose.sh`** 呼叫 Compose（會帶入主機 `MANGA_WEB_UID`／`MANGA_WEB_GID`，並在存在 **`compose.env`** 時加上 `--env-file compose.env`）：
 
 ```bash
@@ -98,7 +100,9 @@ python run_web_ui.py
 
 ### 以 Docker Compose 對外連接埠（可調）
 
-容器內仍固定 **`0.0.0.0:8765`**（由 Compose 的 `uvicorn` 指令寫死）。**主機對外埠**可透過環境變數 **`MANGA_WEB_PORT`** 設定（給 Compose 做 YAML 替換用，可寫在專案根目錄 `.env`，**不**由 Python 讀取）：
+Compose 會將 Web UI 發布到**主機所有 IPv4 介面**（`0.0.0.0`），包括可能的公網介面。**Web UI 沒有登入驗證**，任何能連入的裝置都能修改設定及啟動下載。請透過適用於 Docker 發布埠的防火牆規則或上游防火牆，只允許可信任的區網連入，並避免將公網連線轉送到此埠。
+
+容器內固定監聽 `0.0.0.0:8765`。可在 shell 或 `compose.env` 設定 **`MANGA_WEB_PORT`** 來更改主機連接埠。有 `compose.env` 時，`./scripts/compose.sh` 會使用該檔進行 Compose 變數替換，僅修改專案的 `.env` 不會更改主機連接埠。
 
 | 設定 | 說明 |
 |------|------|
@@ -110,7 +114,7 @@ python run_web_ui.py
 ./scripts/compose.sh up web
 ```
 
-範例：`.env` 內 `MANGA_WEB_PORT=9000` 時，主機請開 `http://127.0.0.1:9000/`。
+若要使用主機連接埠 9000，將上方最後一行改為 `MANGA_WEB_PORT=9000 ./scripts/compose.sh up web`。在其他區網裝置開啟 `http://192.168.1.10:9000/`，請將 `192.168.1.10` 換成 Docker 主機的區網 IP。
 
 **掛載目錄的檔案擁有者（Docker）：** 容器內若以 root 寫入 bind mount，`.env`、`downloads/` 等易變成 `root:root`。`merge_write_dotenv` 會在寫入後盡力 **`chown` 回寫入前的 uid/gid**（新建檔則對齊**父目錄**擁有者）。**`web` 與 `python` 服務**已共用 `docker-compose.yml` 的 `user: "${MANGA_WEB_UID:-0}:${MANGA_WEB_GID:-0}"`，並設 **`HOME=/app`**（避免數字 UID 在映像內無家目錄時，Chrome／undetected_chromedriver 嘗試寫入 **`/.local`** 而 `Permission denied`）。
 

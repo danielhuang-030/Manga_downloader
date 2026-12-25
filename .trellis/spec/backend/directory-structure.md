@@ -17,7 +17,7 @@ Manga_downloader/
 ├── main.py                 # User entry: settings dict + Downloader(**settings).download()
 ├── downloader.py         # Chrome setup, cookie login, download loop, orchestration
 ├── requirements.txt      # Pinned dependencies (selenium, Pillow, undetected-chromedriver, …)
-├── Dockerfile            # Python 3.12 + Chrome; default CMD sleep infinity (run main.py / main_env.py manually)
+├── Dockerfile            # Python 3.12 與 Chrome，程式碼由執行時掛載提供
 ├── docker-compose.yml    # Mounts repo at /app
 └── website_actions/      # Per-site implementations of WebsiteActions
     ├── __init__.py       # Dynamic export of sibling modules (glob); enables `from website_actions import *`
@@ -68,7 +68,17 @@ Trellis tooling (`.trellis/`) is **meta** for agent workflow; it is not part of 
 
 ## Cross-Platform Notes
 
-- **Docker**: Linux image with Chrome; `DISPLAY=:99` in Dockerfile for headless-style setups.
+- **Docker** 使用 Linux 與無頭 Chrome，不依賴 DISPLAY。
 - **Local**: Users often run on Windows/macOS with their own Chrome profile patterns; paths in `main.py` are examples only.
 
 When changing paths or browser flags, search the repo for existing values before editing (see guides: pre-modification rule).
+
+## Docker 建置與掛載
+
+- **適用範圍**　變更 Dockerfile、.dockerignore、Compose 或套件清單時檢查。
+- **指令**　以 `./scripts/compose.sh build` 建置，`./scripts/compose.sh up web` 啟動。
+- **契約**　只複製兩份套件清單。python 和 web 掛載專案到 /app。Web 映射為 `0.0.0.0:${MANGA_WEB_PORT:-8765}:8765`，無登入驗證，須以防火牆限制可信任來源。
+- **錯誤處理**　缺清單時建置失敗，缺掛載時程式無法載入。埠衝突時可調整主機埠。
+- **案例**　預設主機埠 8765，shell 設定 MANGA_WEB_PORT=9000 時為 9000。有 compose.env 時，僅更改根目錄 .env 不會改變腳本使用的主機埠。
+- **驗證**　在隔離副本以假設定建置，確認未掛載的 /app 僅有兩份清單。以 `./scripts/compose.sh config --format json` 核對兩項掛載、主機 IP 和埠，掛載後執行 pytest。
+- **常見錯誤**　`COPY . /app` 容易納入私人資料。維持白名單並明確使用 `COPY requirements.txt requirements-dev.txt /app/`。

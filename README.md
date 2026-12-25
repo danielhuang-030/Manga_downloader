@@ -51,6 +51,8 @@ pip install -r requirements-dev.txt
 
 ### Run tests in a container (matches Dockerfile / CI)
 
+The image contains the runtime and dependencies. Only the two requirements files are copied from the project. Both Compose services mount the project at `/app` at runtime to access the code, tests and local settings. If you use `docker run` directly, provide the same mount.
+
 Requires **Docker** and **Docker Compose**. From the project root, **prefer `./scripts/compose.sh`** (sets host `MANGA_WEB_UID` / `MANGA_WEB_GID` and adds `--env-file compose.env` when that file exists):
 
 ```bash
@@ -93,7 +95,9 @@ Open `http://127.0.0.1:8765/` to edit `.env`, start downloads, and stream progre
 
 ### Docker Compose: published (host) port
 
-Inside the container the server listens on **`0.0.0.0:8765`** (fixed in `docker-compose.yml`). Only the **host port** is configurable via **`MANGA_WEB_PORT`** for Compose variable substitution (you can put it in the project root `.env` for Docker; the Python app does not read it).
+Compose publishes the Web UI on **all host IPv4 interfaces** (`0.0.0.0`), including any public interface. **There is no login.** Anyone who can reach the UI can edit settings and start downloads. Restrict access to your trusted LAN using firewall rules that apply to Docker's published ports or an upstream firewall. Avoid public port forwarding.
+
+The container listens on `0.0.0.0:8765`. Set **`MANGA_WEB_PORT`** in the shell or in `compose.env` to change the host port. When `compose.env` exists, `./scripts/compose.sh` uses it instead of the project's `.env` for Compose variable substitution.
 
 | Setting | Mapping |
 |---------|---------|
@@ -105,7 +109,7 @@ Inside the container the server listens on **`0.0.0.0:8765`** (fixed in `docker-
 ./scripts/compose.sh up web
 ```
 
-Example: with `MANGA_WEB_PORT=9000` in `.env`, open `http://127.0.0.1:9000/` on the host.
+To use port 9000, run `MANGA_WEB_PORT=9000 ./scripts/compose.sh up web` in place of the last command. From another LAN device, open `http://192.168.1.10:9000/`, replacing `192.168.1.10` with the Docker host's LAN address.
 
 **Bind-mounted file ownership (Docker):** processes running as **root** often create `root:root` files on the host (including `.env` and `downloads/`). `merge_write_dotenv` tries to **`chown`** `.env` back after replace. Both **`web`** and **`python`** services use `user: "${MANGA_WEB_UID:-0}:${MANGA_WEB_GID:-0}"` in `docker-compose.yml`, and set **`HOME=/app`** so Chrome / undetected_chromedriver does not try to write **`/.local`** when the numeric user has no real home directory in the image.
 

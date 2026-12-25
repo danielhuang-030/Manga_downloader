@@ -22,7 +22,8 @@ RUN apt-get update \
 
 WORKDIR /usr/src/app
 
-COPY . /app
+# 程式碼與私人設定由 Compose 在執行時掛載。
+COPY requirements.txt requirements-dev.txt /app/
 WORKDIR /app
 
 RUN pip install --upgrade pip
