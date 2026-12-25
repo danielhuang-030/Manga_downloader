@@ -304,3 +304,37 @@ POST /api/download/stop; cancel_event through download_runner/Downloader; run_ca
 ### Next Steps
 
 - None - task complete
+
+
+## Session 10: 提交 Trellis 0.7.0-beta.4 與 Trellis Helper 更新
+<!-- trellis-session: v=2 fp=e20bd40c8aee525e -->
+
+**Date**: 2026-12-25
+**Task**: 提交 Trellis 0.7.0-beta.4 與 Trellis Helper 更新
+**Branch**: `chore/commit-trellis-and-helper-updates`
+
+### Summary
+
+於功能分支 chore/commit-trellis-and-helper-updates 驗證並單一原子提交 Trellis 0.7.0-beta.4 升級與 Trellis Helper 整合更新（關聯 GitHub Issue #3），將 .trellis/trellis-home 移出 Git 索引，並於本機安裝 gh CLI v2.108.0。
+
+### Main Changes
+
+- 升級 Trellis 至 0.7.0-beta.4（.trellis/ 核心腳本與設定、.gitattributes、.agents/、.cursor/、.codex/ skills 與 hooks）
+- 更新 Trellis Helper 整合（AGENTS.md、.trellis/spec/guides/index.md、.trellis-helper/bin/、plugins 與 sp-flow.md 符號連結）
+- 執行 git rm --cached .trellis/trellis-home 配合 .trellis/.gitignore 停止追蹤本機定位檔
+- 安裝官方 GitHub CLI gh v2.108.0 至 ~/.local/bin/gh 並建立追蹤 Issue #3
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `91df7bd` | chore(trellis): upgrade to 0.7.0-beta.4 and update helper integration (#3) |
+
+### Testing
+
+- [OK] py_compile 檢查所有 .trellis/scripts、.trellis-helper/bin、.cursor/hooks、.codex/hooks Python 腳本通過
+- [OK] get_context.py、task.py validate 與 multica-start.py 執行驗證通過
+
+### Status
+
+[OK] **Completed**
