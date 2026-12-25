@@ -8,7 +8,7 @@
 
 <!-- @@@auto:current-status -->
 - **Active File**: `journal-1.md`
-- **Total Sessions**: 10
+- **Total Sessions**: 11
 - **Last Active**: 2026-12-25
 <!-- @@@/auto:current-status -->
 
@@ -19,7 +19,7 @@
 <!-- @@@auto:active-documents -->
 | File | Lines | Status |
 |------|-------|--------|
-| `journal-1.md` | ~340 | Active |
+| `journal-1.md` | ~362 | Active |
 <!-- @@@/auto:active-documents -->
 
 ---
@@ -29,6 +29,7 @@
 <!-- @@@auto:session-history -->
 | # | Date | Title | Commits | Branch |
 |---|------|-------|---------|--------|
+| 11 | 2026-12-25 | 下載批次失敗即停止與 Web 收尾修正 | `dd0a9f7` | `fix/download-outcome` |
 | 10 | 2026-12-25 | 提交 Trellis 0.7.0-beta.4 與 Trellis Helper 更新 | `91df7bd` | `chore/commit-trellis-and-helper-updates` |
 | 9 | 2026-07-18 | 升級 Trellis 至 0.6.7 | `efcd0e6` | `master` |
 | 8 | 2026-04-12 | Web UI: cooperative download stop | `8070a9f` |

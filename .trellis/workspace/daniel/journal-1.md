@@ -338,3 +338,25 @@ POST /api/download/stop; cancel_event through download_runner/Downloader; run_ca
 ### Status
 
 [OK] **Completed**
+
+
+## Session 11: 下載批次失敗即停止與 Web 收尾修正
+<!-- trellis-session: v=2 fp=a484e7b949a65b7a -->
+
+**Date**: 2026-12-25
+**Task**: 下載批次失敗即停止與 Web 收尾修正
+**Branch**: `fix/download-outcome`
+
+### Summary
+
+完成 GitHub #5 第一項。統一下載失敗、取消與瀏覽器清理，釋放工作後才傳送 SSE 結束事件。隔離環境 89 項測試通過，兩個 CLI 失敗皆回傳 1。未連外驗證。其餘三項由子任務追蹤。
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `dd0a9f7` | fix: 統一下載失敗處理、瀏覽器清理與 SSE 結束通知 (#5) |
+
+### Status
+
+[OK] **Completed**
