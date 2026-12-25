@@ -220,3 +220,50 @@ def test_sse_stream_ends_on_run_cancelled(tmp_path, monkeypatch):
     assert rstop.status_code == 200
     th.join(timeout=5)
     assert saw_cancelled.is_set()
+
+
+@pytest.mark.parametrize("terminal", [
+    {"type": "run_error", "message": "first"},
+    {"type": "run_finished", "ok": True},
+    {"type": "run_cancelled", "ok": False},
+])
+def test_terminal_after_release(tmp_path, monkeypatch, terminal):
+    import web_app
+
+    monkeypatch.setattr(web_app, "ENV_PATH", tmp_path / ".env")
+    _write_minimal_env(web_app.ENV_PATH)
+    ready, finish = threading.Event(), threading.Event()
+
+    def run(path, progress_reporter, cancel_event):
+        progress_reporter({"type": "run_started", "total_books": 1})
+        progress_reporter(terminal)
+        ready.set()
+        assert finish.wait(5)
+        if terminal["type"] == "run_error":
+            raise RuntimeError("first")
+
+    monkeypatch.setattr("download_runner.run_download_from_dotenv", run)
+    with TestClient(web_app.app) as client:
+        job = client.post("/api/download/start").json()["job_id"]
+        q = web_app._job_queues[job]
+        try:
+            assert ready.wait(3)
+            assert q.get(timeout=2)["type"] == "run_started"
+            # 工作尚未返回，只有一般進度可見。
+            premature = not q.empty()
+            assert client.post("/api/download/start").status_code == 409
+        finally:
+            finish.set()
+
+        response = client.get("/api/download/stream/" + job)
+        events = [json.loads(s[6:]) for s in response.text.splitlines() if s.startswith("data: ")]
+        assert not premature
+        assert events == [{"job_id": job, **terminal}]
+        assert q.empty()
+        assert job not in web_app._job_cancel_events
+
+        retry = client.post("/api/download/start")
+        assert retry.status_code == 200
+        new_job = retry.json()["job_id"]
+        assert new_job != job
+        client.get("/api/download/stream/" + new_job)

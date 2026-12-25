@@ -28,6 +28,7 @@ STATIC_DIR = PROJECT_ROOT / "web_static"
 
 app = FastAPI(title="Manga_downloader Web UI")
 
+_TERMINAL_EVENTS = ("run_finished", "run_error", "run_cancelled")
 _download_lock = threading.Lock()
 _active_job_id: str | None = None
 _job_queues: dict[str, queue.Queue] = {}
@@ -103,28 +104,36 @@ def api_download_start():
         _job_cancel_events[job_id] = cancel_ev
         _active_job_id = job_id
 
-    from download_runner import run_download_from_dotenv
-
     def target():
         global _active_job_id
+        terminal = None
 
         def reporter(ev):
-            merged = {"job_id": job_id, **ev}
-            q.put(merged)
+            nonlocal terminal
+            if ev["type"] in _TERMINAL_EVENTS:
+                terminal = dict(ev)
+            else:
+                q.put({"job_id": job_id, **ev})
 
         try:
+            from download_runner import run_download_from_dotenv
+
             run_download_from_dotenv(
                 str(ENV_PATH),
                 progress_reporter=reporter,
                 cancel_event=cancel_ev,
             )
         except Exception as e:
-            q.put({"job_id": job_id, "type": "run_error", "message": str(e)[:500]})
+            if terminal is None:
+                terminal = {"type": "run_error", "message": str(e)[:500]}
         finally:
             with _download_lock:
                 if _active_job_id == job_id:
                     _active_job_id = None
                 _job_cancel_events.pop(job_id, None)
+            # 網頁收到結束通知後就能重試，須先釋放工作。
+            if terminal is not None:
+                q.put({"job_id": job_id, **terminal})
 
     threading.Thread(target=target, daemon=True).start()
 
@@ -156,7 +165,7 @@ def api_download_stream(job_id: str):
                 item = q.get()
                 line = "data: %s\n\n" % (json.dumps(item, ensure_ascii=False),)
                 yield line
-                if item.get("type") in ("run_finished", "run_error", "run_cancelled"):
+                if item.get("type") in _TERMINAL_EVENTS:
                     break
         finally:
             _job_queues.pop(job_id, None)
