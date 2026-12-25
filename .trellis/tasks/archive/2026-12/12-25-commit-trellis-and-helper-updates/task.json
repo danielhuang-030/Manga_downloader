@@ -1,0 +1,29 @@
+{
+  "id": "commit-trellis-and-helper-updates",
+  "name": "commit-trellis-and-helper-updates",
+  "title": "提交 Trellis 0.7.0-beta.4 與 Trellis Helper 更新",
+  "description": "整理、驗證並提交升級至 Trellis 0.7.0-beta.4 與 Trellis Helper 產生的設定、腳本、hooks 與規範更新",
+  "status": "completed",
+  "dev_type": null,
+  "scope": "trellis",
+  "package": null,
+  "priority": "P2",
+  "creator": "daniel",
+  "assignee": "daniel",
+  "createdAt": "2026-12-25",
+  "completedAt": "2026-12-25",
+  "branch": "chore/commit-trellis-and-helper-updates",
+  "base_branch": "master",
+  "worktree_path": null,
+  "commit": "91df7bd",
+  "pr_url": null,
+  "subtasks": [],
+  "children": [],
+  "parent": null,
+  "relatedFiles": [],
+  "notes": "",
+  "meta": {
+    "issue": "3",
+    "issue_url": "https://github.com/danielhuang-030/Manga_downloader/issues/3"
+  }
+}
