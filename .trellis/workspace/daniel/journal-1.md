@@ -338,3 +338,69 @@ POST /api/download/stop; cancel_event through download_runner/Downloader; run_ca
 ### Status
 
 [OK] **Completed**
+
+
+## Session 11: 下載批次失敗即停止與 Web 收尾修正
+<!-- trellis-session: v=2 fp=a484e7b949a65b7a -->
+
+**Date**: 2026-12-25
+**Task**: 下載批次失敗即停止與 Web 收尾修正
+**Branch**: `fix/download-outcome`
+
+### Summary
+
+完成 GitHub #5 第一項。統一下載失敗、取消與瀏覽器清理，釋放工作後才傳送 SSE 結束事件。隔離環境 89 項測試通過，兩個 CLI 失敗皆回傳 1。未連外驗證。其餘三項由子任務追蹤。
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `dd0a9f7` | fix: 統一下載失敗處理、瀏覽器清理與 SSE 結束通知 (#5) |
+
+### Status
+
+[OK] **Completed**
+
+
+## Session 12: Web 設定儲存前驗證與失敗清理
+<!-- trellis-session: v=2 fp=adad894bd2fa0d42 -->
+
+**Date**: 2026-12-25
+**Task**: Web 設定儲存前驗證與失敗清理
+**Branch**: `fix/validate-env-before-save`
+
+### Summary
+
+完成 GitHub #5 第二項。先在記憶體驗證完整設定，原子替換成功後才更新行程。失敗時清除本次暫存檔。Linux 新檔權限為 0600。斷網 Docker 測試 94 項通過，另驗證無效提交後可用舊設定啟動。
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `8542541` | fix: 儲存前驗證設定並保留原有有效值 (#5) |
+
+### Status
+
+[OK] **Completed**
+
+
+## Session 13: Docker 建置隔離與全區網存取
+<!-- trellis-session: v=2 fp=01998524c2256058 -->
+
+**Date**: 2026-12-25
+**Task**: Docker 建置隔離與全區網存取
+**Branch**: `fix/docker-local-defaults`
+
+### Summary
+
+映像僅納入兩份套件清單，Compose 掛載專案並明訂全 IPv4 介面發布。新映像斷網測試 94 項通過，未跨裝置實測。
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `d797cfb` | fix(docker): 限制映像建置內容並明訂全區網 IPv4 發布 |
+
+### Status
+
+[OK] **Completed**

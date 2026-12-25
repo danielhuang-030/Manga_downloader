@@ -1,0 +1,30 @@
+{
+  "id": "docker-local-defaults",
+  "name": "docker-local-defaults",
+  "title": "保護 Docker 建置資料與 Web 預設監聽範圍",
+  "description": "修正審查第 4 項，限制 Docker 建置內容，依核准需求保留 Compose 全區網存取並說明防火牆責任。",
+  "status": "completed",
+  "dev_type": null,
+  "scope": null,
+  "package": null,
+  "priority": "P1",
+  "creator": "daniel",
+  "assignee": "daniel",
+  "createdAt": "2026-12-25",
+  "completedAt": "2026-12-25",
+  "branch": "fix/docker-local-defaults",
+  "base_branch": "fix/validate-env-before-save",
+  "worktree_path": null,
+  "commit": null,
+  "pr_url": null,
+  "subtasks": [],
+  "children": [],
+  "parent": "12-25-full-project-review",
+  "relatedFiles": [],
+  "notes": "",
+  "meta": {
+    "issue": "5",
+    "issue_url": "https://github.com/danielhuang-030/Manga_downloader/issues/5"
+  },
+  "workflow": "sp-flow"
+}

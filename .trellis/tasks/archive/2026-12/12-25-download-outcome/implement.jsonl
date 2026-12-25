@@ -1,0 +1,4 @@
+{"file":".trellis/spec/backend/directory-structure.md","reason":"確認下載器與站點模組的既有分工"}
+{"file":".trellis/spec/backend/error-handling.md","reason":"比對既有吞掉錯誤的行為，變更依本任務設計"}
+{"file":".trellis/spec/backend/logging-guidelines.md","reason":"保留除錯資料並避免記錄敏感值"}
+{"file":".trellis/spec/guides/cross-layer-thinking-guide.md","reason":"檢查下載器、工作執行緒和串流的先後順序"}

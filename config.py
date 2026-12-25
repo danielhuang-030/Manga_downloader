@@ -4,9 +4,10 @@ Load manga downloader config from environment and optional .env file.
 from __future__ import annotations
 
 import os
-from typing import NamedTuple
+from io import StringIO
+from typing import Mapping, NamedTuple
 
-from dotenv import load_dotenv
+from dotenv import dotenv_values, load_dotenv
 
 from manga_env import (
     parse_manga_ids,
@@ -41,7 +42,19 @@ def load_manga_config(dotenv_path: str | None = None) -> MangaConfig:
     else:
         load_dotenv()
 
-    env = os.environ
+    return parse_manga_config(os.environ)
+
+
+def validated_dotenv_values(text: str) -> dict[str, str]:
+    """依指定檔案優先的規則驗證候選內容，僅回傳檔案中有賦值的鍵。"""
+    values = dotenv_values(stream=StringIO(text))
+    updates = {key: value for key, value in values.items() if value is not None}
+    parse_manga_config({**os.environ, **updates})
+    return updates
+
+
+def parse_manga_config(env: Mapping[str, str]) -> MangaConfig:
+    """解析完整下載設定，不變更行程環境。"""
     cookies = resolve_cookie_header(env)
     if not cookies:
         raise ValueError("缺少 MANGA_COOKIES（須為非空字串）")

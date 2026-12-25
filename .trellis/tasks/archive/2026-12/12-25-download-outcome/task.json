@@ -1,0 +1,30 @@
+{
+  "id": "download-outcome",
+  "name": "download-outcome",
+  "title": "統一下載失敗、取消與清理的結束狀態",
+  "description": "修正審查第 1 項，讓 CLI、Web 及下載器在失敗和清理後呈現一致結果。",
+  "status": "completed",
+  "dev_type": null,
+  "scope": null,
+  "package": null,
+  "priority": "P1",
+  "creator": "daniel",
+  "assignee": "daniel",
+  "createdAt": "2026-12-25",
+  "completedAt": "2026-12-25",
+  "branch": "fix/download-outcome",
+  "base_branch": "feat/full-project-review",
+  "worktree_path": null,
+  "commit": null,
+  "pr_url": null,
+  "subtasks": [],
+  "children": [],
+  "parent": "12-25-full-project-review",
+  "relatedFiles": [],
+  "notes": "",
+  "meta": {
+    "issue": "5",
+    "issue_url": "https://github.com/danielhuang-030/Manga_downloader/issues/5"
+  },
+  "workflow": "sp-flow"
+}

@@ -155,7 +155,11 @@ class Downloader:
         self._progress_reporter = progress_reporter
         self._cancel_event = cancel_event
 
-        self.init_function()
+        try:
+            self.init_function()
+        except BaseException:
+            self._quit_after_failure()
+            raise
 
     def _check_cancel(self):
         if self._cancel_event and self._cancel_event.is_set():
@@ -326,18 +330,21 @@ class Downloader:
                 time.sleep(self.sleep_time + random.random() * 2)
         except DownloadCancelled:
             raise
-        except Exception as err:
-            emit_progress(
-                self._progress_reporter,
-                {"type": "run_error", "message": str(err)[:500]},
-            )
-            with open("error.html", "w", encoding="utf-8") as err_source:
-                err_source.write(driver.page_source)
-            driver.save_screenshot('./error.png')
-            logging.error('Something wrong or download finished,Please check the error.png to see the web page.\r\nNormally, you should logout and login, then renew the cookies to solve this problem.')
-            logging.error(err)
+        except Exception:
+            logging.error("下載頁面失敗，請檢查 error.html 與 error.png")
+            try:
+                with open("error.html", "w", encoding="utf-8") as err_source:
+                    err_source.write(driver.page_source)
+            except Exception:
+                logging.warning("無法儲存 error.html")
+            try:
+                saved = driver.save_screenshot("./error.png")
+            except Exception:
+                saved = False
+            if not saved:
+                logging.warning("無法儲存 error.png")
             self.image_box = None
-            return
+            raise
 
     def _download_one_viewer_id(self, book_index, viewer_id):
         """Open viewer URL from template, resolve title folder, then download pages."""
@@ -380,7 +387,33 @@ class Downloader:
             progress_book_id=str(viewer_id),
         )
 
+    def _quit_after_failure(self):
+        """清理失敗時保留原本的下載例外或取消結果。"""
+        driver = getattr(self, "driver", None)
+        if driver is not None:
+            try:
+                driver.quit()
+            except Exception:
+                logging.warning("清理瀏覽器失敗")
+
     def download(self):
+        try:
+            try:
+                self._download_batch()
+            except BaseException:
+                self._quit_after_failure()
+                raise
+            else:
+                self.driver.quit()
+        except DownloadCancelled:
+            emit_progress(self._progress_reporter, {"type": "run_cancelled", "ok": False})
+        except Exception as err:
+            emit_progress(self._progress_reporter, {"type": "run_error", "message": str(err)[:500]})
+            raise
+        else:
+            emit_progress(self._progress_reporter, {"type": "run_finished", "ok": True})
+
+    def _download_batch(self):
         total_books = (
             len(self._viewer_ids)
             if self._viewer_ids
@@ -390,66 +423,39 @@ class Downloader:
             self._progress_reporter,
             {"type": "run_started", "total_books": max(1, total_books)},
         )
-        try:
-            self._check_cancel()
-            if self._viewer_ids:
-                for i, vid in enumerate(self._viewer_ids):
-                    self._check_cancel()
-                    self._download_one_viewer_id(i, vid)
-                    logging.info("Finished download manga %d, viewer id: %s", i + 1, vid)
-                    time.sleep(2)
-                emit_progress(self._progress_reporter, {"type": "run_finished", "ok": True})
-                self.driver.close()
-                self.driver.quit()
-                return
-
-            total_manga = len(self.manga_url)
-            total_dir = len(self.imgdir)
-            if total_manga != total_dir:
-                logging.error('Total manga urls given not equal to imgdir.')
-                emit_progress(
-                    self._progress_reporter,
-                    {
-                        "type": "run_error",
-                        "message": "Total manga urls given not equal to imgdir.",
-                    },
-                )
-                return
-
-            for i in range(total_manga):
+        self._check_cancel()
+        if self._viewer_ids:
+            for i, vid in enumerate(self._viewer_ids):
                 self._check_cancel()
-                t_manga_url = self.manga_url[i]
-                t_img_dir = self.imgdir[i]
-                self.check_implementation(t_manga_url)
-                if i == 0:
-                    self.login()
-                logging.info("Starting download manga %d, imgdir: %s",
-                             i + 1, t_img_dir)
-                emit_progress(
-                    self._progress_reporter,
-                    {
-                        "type": "book_started",
-                        "viewer_id": "",
-                        "index": i,
-                        "title": t_img_dir,
-                    },
-                )
-                self.prepare_download(t_img_dir, t_manga_url)
-                self.download_book(t_img_dir, progress_book_id=t_img_dir)
-                logging.info("Finished download manga %d, imgdir: %s",
-                             i + 1, t_img_dir)
+                self._download_one_viewer_id(i, vid)
+                logging.info("Finished download manga %d, viewer id: %s", i + 1, vid)
                 time.sleep(2)
-            emit_progress(self._progress_reporter, {"type": "run_finished", "ok": True})
-            self.driver.close()
-            self.driver.quit()
-        except DownloadCancelled:
+            return
+
+        total_manga = len(self.manga_url)
+        if total_manga != len(self.imgdir):
+            raise ValueError("漫畫網址與輸出目錄的數量不符")
+
+        for i in range(total_manga):
+            self._check_cancel()
+            t_manga_url = self.manga_url[i]
+            t_img_dir = self.imgdir[i]
+            self.check_implementation(t_manga_url)
+            if i == 0:
+                self.login()
+            logging.info("Starting download manga %d, imgdir: %s",
+                         i + 1, t_img_dir)
             emit_progress(
                 self._progress_reporter,
-                {"type": "run_cancelled", "ok": False},
+                {
+                    "type": "book_started",
+                    "viewer_id": "",
+                    "index": i,
+                    "title": t_img_dir,
+                },
             )
-            driver = getattr(self, "driver", None)
-            if driver is not None:
-                try:
-                    driver.quit()
-                except Exception:
-                    pass
+            self.prepare_download(t_img_dir, t_manga_url)
+            self.download_book(t_img_dir, progress_book_id=t_img_dir)
+            logging.info("Finished download manga %d, imgdir: %s",
+                         i + 1, t_img_dir)
+            time.sleep(2)

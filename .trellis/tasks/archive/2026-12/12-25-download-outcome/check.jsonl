@@ -1,0 +1,4 @@
+{"file":".trellis/spec/backend/quality-guidelines.md","reason":"複核站點隔離、模擬驅動與測試範圍"}
+{"file":".trellis/spec/backend/error-handling.md","reason":"比對錯誤傳遞與清理，舊版行為以核准設計修正"}
+{"file":".trellis/spec/backend/logging-guidelines.md","reason":"檢查錯誤訊息與敏感值"}
+{"file":".trellis/spec/guides/cross-layer-thinking-guide.md","reason":"確認 CLI、SSE 與網頁行為一致"}

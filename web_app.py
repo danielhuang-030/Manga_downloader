@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import json
+import os
 import queue
 import threading
 import uuid
@@ -14,8 +15,8 @@ from fastapi.responses import FileResponse, RedirectResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from config import load_manga_config
-from env_store import merge_write_dotenv, read_managed_values
+from config import load_manga_config, validated_dotenv_values
+from env_store import read_managed_values, render_merged_dotenv, replace_dotenv_text
 from manga_env import (
     append_parsed_id_to_manga_ids,
     extract_viewer_id_from_url,
@@ -28,6 +29,7 @@ STATIC_DIR = PROJECT_ROOT / "web_static"
 
 app = FastAPI(title="Manga_downloader Web UI")
 
+_TERMINAL_EVENTS = ("run_finished", "run_error", "run_cancelled")
 _download_lock = threading.Lock()
 _active_job_id: str | None = None
 _job_queues: dict[str, queue.Queue] = {}
@@ -69,15 +71,13 @@ def api_put_env(body: dict):
         del str_body["MANGA_COOKIES"]
 
     try:
-        merge_write_dotenv(ENV_PATH, str_body)
+        text = render_merged_dotenv(ENV_PATH, str_body)
+        values = validated_dotenv_values(text)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e)) from e
 
-    try:
-        load_manga_config(str(ENV_PATH))
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e)) from e
-
+    replace_dotenv_text(ENV_PATH, text)
+    os.environ.update(values)
     return {"ok": True}
 
 
@@ -103,28 +103,36 @@ def api_download_start():
         _job_cancel_events[job_id] = cancel_ev
         _active_job_id = job_id
 
-    from download_runner import run_download_from_dotenv
-
     def target():
         global _active_job_id
+        terminal = None
 
         def reporter(ev):
-            merged = {"job_id": job_id, **ev}
-            q.put(merged)
+            nonlocal terminal
+            if ev["type"] in _TERMINAL_EVENTS:
+                terminal = dict(ev)
+            else:
+                q.put({"job_id": job_id, **ev})
 
         try:
+            from download_runner import run_download_from_dotenv
+
             run_download_from_dotenv(
                 str(ENV_PATH),
                 progress_reporter=reporter,
                 cancel_event=cancel_ev,
             )
         except Exception as e:
-            q.put({"job_id": job_id, "type": "run_error", "message": str(e)[:500]})
+            if terminal is None:
+                terminal = {"type": "run_error", "message": str(e)[:500]}
         finally:
             with _download_lock:
                 if _active_job_id == job_id:
                     _active_job_id = None
                 _job_cancel_events.pop(job_id, None)
+            # 網頁收到結束通知後就能重試，須先釋放工作。
+            if terminal is not None:
+                q.put({"job_id": job_id, **terminal})
 
     threading.Thread(target=target, daemon=True).start()
 
@@ -156,7 +164,7 @@ def api_download_stream(job_id: str):
                 item = q.get()
                 line = "data: %s\n\n" % (json.dumps(item, ensure_ascii=False),)
                 yield line
-                if item.get("type") in ("run_finished", "run_error", "run_cancelled"):
+                if item.get("type") in _TERMINAL_EVENTS:
                     break
         finally:
             _job_queues.pop(job_id, None)

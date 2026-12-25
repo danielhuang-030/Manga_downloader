@@ -1,0 +1,2 @@
+{"file":".trellis/spec/backend/quality-guidelines.md","reason":"審查映像、測試證據與機密資料隔離"}
+{"file":".trellis/spec/guides/cross-layer-thinking-guide.md","reason":"核對兩服務掛載、Compose 解析和文件範例"}

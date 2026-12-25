@@ -1,8 +1,8 @@
 # Compose 預設會讀取專案根目錄 `.env` 做 YAML 變數替換；cookie 字串裡的 `$` 會觸發 WARN。
 # 建議執行時加上：--env-file compose.env
 #
-# Web UI 對外連接埠（僅 Compose 映射用，可寫入專案根目錄 `.env` 供變數替換）：
-#   MANGA_WEB_PORT=9000 表示主機 9000 → 容器內固定 8765（應用程式內監聽埠為 hard code）。
+# Web UI 沒有登入驗證，發布至主機所有 IPv4 介面。請用防火牆限制來源為可信任區網。
+# 在 shell 或 compose.env 設定 MANGA_WEB_PORT=9000 即可將主機 9000 映射至容器 8765。
 #
 # python 服務強制 command: sleep infinity，覆寫映像 CMD（避免沿用舊映像的 python main.py）。
 # 手動下載示例（建議與 web 相同先 export UID/GID，否則 downloads/ 與 .env 易為 root:root）：
@@ -50,7 +50,7 @@ services:
     volumes:
       - .:/app
     ports:
-      - "${MANGA_WEB_PORT:-8765}:8765"
+      - "0.0.0.0:${MANGA_WEB_PORT:-8765}:8765"
     command:
       [
         "python",
