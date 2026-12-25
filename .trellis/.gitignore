@@ -30,3 +30,6 @@
 # Python cache
 **/__pycache__/
 **/*.pyc
+
+# Helper locator (machine-local, written by quick-setup)
+trellis-home
