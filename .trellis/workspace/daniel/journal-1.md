@@ -382,3 +382,25 @@ POST /api/download/stop; cancel_event through download_runner/Downloader; run_ca
 ### Status
 
 [OK] **Completed**
+
+
+## Session 13: Docker 建置隔離與全區網存取
+<!-- trellis-session: v=2 fp=01998524c2256058 -->
+
+**Date**: 2026-12-25
+**Task**: Docker 建置隔離與全區網存取
+**Branch**: `fix/docker-local-defaults`
+
+### Summary
+
+映像僅納入兩份套件清單，Compose 掛載專案並明訂全 IPv4 介面發布。新映像斷網測試 94 項通過，未跨裝置實測。
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `d797cfb` | fix(docker): 限制映像建置內容並明訂全區網 IPv4 發布 |
+
+### Status
+
+[OK] **Completed**

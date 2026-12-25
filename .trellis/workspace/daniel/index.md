@@ -8,7 +8,7 @@
 
 <!-- @@@auto:current-status -->
 - **Active File**: `journal-1.md`
-- **Total Sessions**: 12
+- **Total Sessions**: 13
 - **Last Active**: 2026-12-25
 <!-- @@@/auto:current-status -->
 
@@ -19,7 +19,7 @@
 <!-- @@@auto:active-documents -->
 | File | Lines | Status |
 |------|-------|--------|
-| `journal-1.md` | ~384 | Active |
+| `journal-1.md` | ~406 | Active |
 <!-- @@@/auto:active-documents -->
 
 ---
@@ -29,6 +29,7 @@
 <!-- @@@auto:session-history -->
 | # | Date | Title | Commits | Branch |
 |---|------|-------|---------|--------|
+| 13 | 2026-12-25 | Docker 建置隔離與全區網存取 | `d797cfb` | `fix/docker-local-defaults` |
 | 12 | 2026-12-25 | Web 設定儲存前驗證與失敗清理 | `8542541` | `fix/validate-env-before-save` |
 | 11 | 2026-12-25 | 下載批次失敗即停止與 Web 收尾修正 | `dd0a9f7` | `fix/download-outcome` |
 | 10 | 2026-12-25 | 提交 Trellis 0.7.0-beta.4 與 Trellis Helper 更新 | `91df7bd` | `chore/commit-trellis-and-helper-updates` |
