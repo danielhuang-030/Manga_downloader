@@ -360,3 +360,25 @@ POST /api/download/stop; cancel_event through download_runner/Downloader; run_ca
 ### Status
 
 [OK] **Completed**
+
+
+## Session 12: Web 設定儲存前驗證與失敗清理
+<!-- trellis-session: v=2 fp=adad894bd2fa0d42 -->
+
+**Date**: 2026-12-25
+**Task**: Web 設定儲存前驗證與失敗清理
+**Branch**: `fix/validate-env-before-save`
+
+### Summary
+
+完成 GitHub #5 第二項。先在記憶體驗證完整設定，原子替換成功後才更新行程。失敗時清除本次暫存檔。Linux 新檔權限為 0600。斷網 Docker 測試 94 項通過，另驗證無效提交後可用舊設定啟動。
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `8542541` | fix: 儲存前驗證設定並保留原有有效值 (#5) |
+
+### Status
+
+[OK] **Completed**
