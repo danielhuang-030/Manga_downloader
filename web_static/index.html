@@ -4,20 +4,23 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Manga_downloader</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;1,9..144,600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/font.css" />
   <link rel="stylesheet" href="/static/style.css" />
 </head>
 <body>
   <a class="skip-link" href="#main-content" data-i18n="skip.main">跳至主要內容</a>
   <header class="site-header">
     <div class="site-brand">
-      <h1 class="site-title">Manga_downloader</h1>
+      <svg class="book" viewBox="0 0 40 40" aria-hidden="true">
+        <path fill="currentColor" d="M1 6q10-1 18 5v25Q11 30 1 31zm38 0q-10-1-18 5v25q8-6 18-5z"/>
+        <path fill="none" stroke="var(--surface)" stroke-width="2.4" d="M29 12v12m-5-4 5 4 5-7"/>
+      </svg>
+      <h1 class="site-title ts-title">Manga_downloader</h1>
       <p class="site-tagline" data-i18n="site.tagline">本機漫畫下載控制台</p>
     </div>
     <div class="header-controls">
       <div class="lang-control">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h12M8 2v3m4 0Q10 14 3 17m2-9q2 5 7 7m0 6 5-13 5 13m-8-4h6"/></svg>
         <label for="lang-select" data-i18n="nav.lang">介面語言</label>
         <select id="lang-select" data-i18n-aria-label="nav.lang.aria" aria-label="Interface language">
           <option value="zh-Hant">繁體中文</option>
@@ -25,6 +28,7 @@
         </select>
       </div>
       <div class="theme-control">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v13H3zM12 17v4m-5 0h10"/></svg>
         <label for="theme-select" data-i18n="nav.theme">主題</label>
         <select id="theme-select" data-i18n-aria-label="nav.theme.aria" aria-label="Theme">
           <option value="light" data-i18n-opt="theme.light">淺色</option>
@@ -36,103 +40,78 @@
   </header>
 
   <main id="main-content">
-    <p class="hint" data-i18n="hint.env">本機設定（.env）。Cookie 欄位載入後為遮罩；若不變更請勿覆寫為其他字串。</p>
-
-    <section class="panel" aria-labelledby="env-heading">
-      <h2 id="env-heading" data-i18n="section.env">環境變數</h2>
+    <section class="panel editor" aria-labelledby="env-heading">
+      <h2 id="env-heading"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h7v16H3zM14 5l5-1 3 15-5 1zM3 9h7M3 16h7"/></svg><span data-i18n="section.env">下載清單</span></h2>
       <form id="env-form">
-        <label>
-          <span data-i18n="env.cookies">Cookie（MANGA_COOKIES）</span>
-          <textarea name="MANGA_COOKIES" rows="3" data-i18n-placeholder="ph.masked" placeholder="***masked***"></textarea>
-        </label>
-        <label>
-          <span data-i18n="env.res">視窗解析度 WxH（MANGA_RES）</span>
-          <input name="MANGA_RES" />
-        </label>
-        <label>
-          <span data-i18n="env.sleep">翻頁間隔秒數（MANGA_SLEEP_TIME）</span>
-          <input name="MANGA_SLEEP_TIME" type="text" />
-        </label>
-        <label>
-          <span data-i18n="env.ids">漫畫 ID 清單（MANGA_IDS）</span>
-          <input name="MANGA_IDS" />
-        </label>
-        <div
-          class="paste-id-block"
-          role="group"
-          data-i18n-aria-label="paste.group.aria"
-          aria-label="從 viewer 網址解析並附加至漫畫 ID 清單"
-        >
-          <div class="paste-id-block__head">
-            <span class="paste-id-block__title" data-i18n="paste.title">從網址輔助填入</span>
-            <span class="paste-id-block__hint" data-i18n="paste.hint">選用，不影響儲存鈕</span>
-          </div>
-          <div class="paste-id-row">
-            <input
-              id="viewer-url-paste"
-              type="url"
-              inputmode="url"
-              autocomplete="off"
-              data-i18n-placeholder="ph.viewer_url"
-              placeholder="貼上完整 viewer 網址"
-            />
-            <button type="button" id="btn-append-id" class="btn-secondary" data-i18n="paste.append">從網址加入 ID</button>
-          </div>
+        <label for="viewer-url-paste" data-i18n="paste.title">漫畫網址</label>
+        <div class="paste-row">
+          <input id="viewer-url-paste" type="text" inputmode="url" autocomplete="off"
+                 data-i18n-placeholder="ph.viewer_url" placeholder="貼上完整 Viewer 網址" />
+          <button type="button" id="btn-append-id">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span data-i18n="paste.append">加入 ID</span>
+          </button>
         </div>
-        <label>
-          <span data-i18n="env.viewer_tpl">Viewer 網址模板（MANGA_VIEWER_URL_TEMPLATE）</span>
-          <input name="MANGA_VIEWER_URL_TEMPLATE" data-i18n-placeholder="ph.optional_tpl" placeholder="選填，須含 {id}" />
-        </label>
-        <label>
-          <span data-i18n="env.headless">Headless 模式（MANGA_HEADLESS）</span>
-          <input name="MANGA_HEADLESS" data-i18n-placeholder="ph.optional_headless" placeholder="選填：new / old / 0" />
-        </label>
-        <button type="submit" class="btn-primary" data-i18n="env.save">儲存</button>
+        <label for="ids" data-i18n="env.ids">漫畫 ID</label>
+        <textarea id="ids" name="MANGA_IDS" rows="3" spellcheck="false"
+                  data-i18n-placeholder="ph.ids" placeholder="多個 ID 請以逗號或換行分隔"></textarea>
+        <details id="advanced">
+          <summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4m4 0h10M3 17h10m4 0h4M7 4h4v6H7zM13 14h4v6h-4z"/></svg><span data-i18n="advanced">進階設定</span></summary>
+          <div class="settings">
+            <p data-i18n="hint.env">若不更換 Cookie，請保留遮罩。</p>
+            <label>
+              <span data-i18n="env.cookies">Cookie（MANGA_COOKIES）</span>
+              <textarea name="MANGA_COOKIES" rows="3" data-i18n-placeholder="ph.masked" placeholder="***masked***"></textarea>
+            </label>
+            <label>
+              <span data-i18n="env.res">視窗解析度 WxH（MANGA_RES）</span>
+              <input name="MANGA_RES" />
+            </label>
+            <label>
+              <span data-i18n="env.sleep">翻頁間隔秒數（MANGA_SLEEP_TIME）</span>
+              <input name="MANGA_SLEEP_TIME" type="text" />
+            </label>
+            <label>
+              <span data-i18n="env.viewer_tpl">Viewer 網址模板（MANGA_VIEWER_URL_TEMPLATE）</span>
+              <input name="MANGA_VIEWER_URL_TEMPLATE" data-i18n-placeholder="ph.optional_tpl" placeholder="選填，須含 {id}" />
+            </label>
+            <label>
+              <span data-i18n="env.headless">Headless 模式（MANGA_HEADLESS）</span>
+              <input name="MANGA_HEADLESS" data-i18n-placeholder="ph.optional_headless" placeholder="選填：new / old / 0" />
+            </label>
+          </div>
+        </details>
+        <div class="save-row">
+          <p id="draft-status" aria-live="polite"></p>
+          <button type="submit">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h12l5 5v13H4zM8 3v6h7V3M8 21v-8h9v8"/></svg><span data-i18n="env.save">儲存設定</span>
+          </button>
+        </div>
       </form>
       <p id="env-msg" class="msg" aria-live="polite"></p>
     </section>
 
-    <section class="panel" aria-labelledby="download-heading">
-      <h2 id="download-heading" data-i18n="section.download">下載</h2>
-      <button type="button" id="btn-start" class="btn-primary">開始下載</button>
+    <section class="panel monitor" aria-labelledby="progress-heading">
+      <div class="monitor-head">
+        <h2 id="progress-heading" data-i18n="section.progress">下載進度</h2>
+        <span id="run-status" role="status"></span>
+      </div>
+      <div class="scene">
+        <strong id="progress-pct">0%</strong>
+      </div>
+      <div class="meter" id="download-progress" role="progressbar" aria-valuemin="0"
+           aria-valuemax="100" aria-valuenow="0" aria-valuetext="0%"
+           data-i18n-aria-label="progress.aria.bar" aria-label="整體下載進度">
+        <div id="progress-fill"></div>
+      </div>
+      <p id="progress-label" aria-live="polite"></p>
       <p id="start-msg" class="msg" aria-live="polite"></p>
+      <button type="button" id="btn-start" disabled data-i18n="download.start">開始下載</button>
     </section>
 
-    <section class="panel progress-panel" aria-labelledby="progress-heading">
-      <div class="progress-panel__head">
-        <h2 id="progress-heading" data-i18n="section.progress">進度</h2>
-        <p class="progress-panel__subtitle" data-i18n="progress.subtitle">多篇時依各書頁數加權估算整體完成度</p>
-      </div>
-      <div
-        id="download-progress"
-        class="progress-meter"
-        role="progressbar"
-        aria-valuemin="0"
-        aria-valuemax="100"
-        aria-valuenow="0"
-        aria-valuetext="0%"
-        data-i18n-aria-label="progress.aria.bar"
-        aria-label="下載整體進度百分比"
-      >
-        <div id="progress-fill" class="progress-fill">
-          <span class="progress-fill__shimmer" aria-hidden="true"></span>
-        </div>
-      </div>
-      <div class="progress-meta">
-        <span id="progress-pct" class="progress-pct">0%</span>
-        <p id="progress-label" class="progress-label" aria-live="polite" data-i18n="progress.wait">等待開始…</p>
-      </div>
-    </section>
-
-    <section class="panel panel--terminal" aria-labelledby="log-heading">
-      <h2 id="log-heading" data-i18n="section.log">Log</h2>
-      <pre
-        id="log"
-        class="log"
-        tabindex="0"
-        data-i18n-aria-label="log.aria"
-        aria-label="下載事件與日誌（SSE JSON）"
-      ></pre>
+    <section class="panel terminal" aria-labelledby="log-heading">
+      <h2 id="log-heading"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5l7 7-7 7m10 0h7"/></svg><span data-i18n="section.log">執行紀錄</span></h2>
+      <pre id="log" tabindex="0" data-i18n-aria-label="log.aria" aria-label="下載事件與日誌"></pre>
+      <p class="empty" data-i18n="log.empty">開始下載後，事件會顯示在這裡。</p>
     </section>
   </main>
   <script src="/static/i18n.js" defer></script>

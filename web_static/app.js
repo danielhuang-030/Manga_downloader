@@ -6,65 +6,48 @@ function tRunStarted(n) {
   return window.MangaI18n.tRunStarted(n);
 }
 
-/** @param {boolean|string} kind true/"error" | "success" | false/"neutral" */
-function setMsg(el, text, kind) {
-  const isError = kind === true || kind === "error";
-  const isSuccess = kind === "success";
-  el.textContent = text;
-  el.classList.toggle("error", isError);
-  el.classList.toggle("success", isSuccess);
+const messages = new Map();
+
+function setMsg(el, key, kind, vars) {
+  if (key) messages.set(el, { key, kind, vars });
+  else messages.delete(el);
+  el.textContent = key ? t(key, vars) : "";
+  el.classList.toggle("error", kind === "error");
+  el.classList.toggle("success", kind === "success");
 }
 
 let downloadTotalBooks = 1;
 let downloadBookIndex = 0;
 let lastProgressPercent = 0;
-
-/** @type {"idle"|"running"|"stopping"} */
+let lastProgressEvent = null;
 let downloadUiPhase = "idle";
 let downloadJobId = null;
-/** @type {EventSource | null} */
 let downloadEs = null;
 
 function syncDownloadPrimaryButton() {
   const btn = document.getElementById("btn-start");
-  if (!btn) return;
-  if (downloadUiPhase === "idle") {
-    btn.disabled = false;
-    btn.textContent = t("download.start");
-    btn.setAttribute("aria-busy", "false");
-    btn.setAttribute("aria-label", t("download.start"));
-  } else if (downloadUiPhase === "running") {
-    btn.disabled = false;
-    btn.textContent = t("download.stop");
-    btn.setAttribute("aria-busy", "true");
-    btn.setAttribute("aria-label", t("download.stop"));
-  } else {
-    btn.disabled = true;
-    btn.textContent = t("download.stopping");
-    btn.setAttribute("aria-busy", "true");
-    btn.setAttribute("aria-label", t("download.stopping"));
-  }
+  const status = document.getElementById("run-status");
+  status.dataset.state = downloadUiPhase === "disconnected" ? "error" : downloadUiPhase;
+  status.textContent = t("run." + downloadUiPhase);
+  const pending = downloadUiPhase === "starting" || downloadUiPhase === "stopping";
+  const action = pending ? downloadUiPhase : downloadUiPhase === "running" ? "stop" : "start";
+  btn.disabled = pending || (action === "start" && envBusy);
+  btn.textContent = t("download." + action);
+  btn.setAttribute("aria-busy", String(pending));
+  btn.setAttribute("aria-label", btn.textContent);
 }
 
-function closeDownloadEventSource() {
-  if (downloadEs) {
-    try {
-      downloadEs.close();
-    } catch {
-      /* ignore */
-    }
-    downloadEs = null;
-  }
-}
-
-function finishDownloadSessionFromStream() {
-  closeDownloadEventSource();
+function finishDownload(phase) {
+  downloadEs?.close();
+  downloadEs = null;
   downloadJobId = null;
-  downloadUiPhase = "idle";
+  downloadUiPhase = phase;
+  setMsg(startMsg, null);
   syncDownloadPrimaryButton();
 }
 
 function resetDownloadProgress() {
+  lastProgressEvent = null;
   downloadTotalBooks = 1;
   downloadBookIndex = 0;
   lastProgressPercent = 0;
@@ -89,7 +72,7 @@ function setDownloadProgress(percent, detail, opts) {
     root.setAttribute("aria-valuetext", p + "% — " + (detail != null ? detail : ""));
     const err = Boolean(o.error);
     root.classList.toggle("progress-meter--error", err);
-    root.classList.toggle("progress-meter--active", !err && p > 2 && p < 100);
+    root.classList.toggle("progress-meter--active", !err && downloadUiPhase === "running" && p > 2 && p < 100);
   }
 }
 
@@ -101,8 +84,11 @@ function overallDownloadPercent(bookIndex, page, totalPages) {
   return Math.min(100, ((bi + pg / tp) / tb) * 100);
 }
 
-function applyDownloadProgressEvent(data) {
-  if (!data || typeof data !== "object") return;
+function renderProgress(data) {
+  if (!data) {
+    resetDownloadProgress();
+    return;
+  }
   const typ = data.type;
   if (typ === "run_started") {
     downloadTotalBooks = Math.max(1, parseInt(data.total_books, 10) || 1);
@@ -138,26 +124,39 @@ function applyDownloadProgressEvent(data) {
     );
     return;
   }
-  if (typ === "run_finished") {
-    if (data.ok) {
-      setDownloadProgress(100, t("progress.done"), { error: false });
-    } else {
-      setDownloadProgress(0, t("progress.ended"), { error: false });
-    }
-    finishDownloadSessionFromStream();
-    return;
-  }
-  if (typ === "run_cancelled") {
-    setDownloadProgress(undefined, t("progress.cancelled"), { error: false });
-    finishDownloadSessionFromStream();
-    return;
-  }
-  if (typ === "run_error") {
+  if (typ === "run_finished" && data.ok !== false) {
+    setDownloadProgress(100, t("progress.done"));
+  } else if (typ === "run_cancelled") {
+    setDownloadProgress(undefined, t("progress.cancelled"));
+  } else if (typ === "run_error" || typ === "run_finished") {
     const m = data.message ? String(data.message).slice(0, 140) : t("error.generic");
     setDownloadProgress(undefined, t("progress.error_prefix") + m, { error: true });
-    finishDownloadSessionFromStream();
-    return;
+  } else if (typ === "disconnected") {
+    setDownloadProgress(undefined, t("error.stream"), { error: true });
   }
+}
+
+function applyDownloadProgressEvent(data) {
+  if (!data || typeof data !== "object") return;
+  switch (data.type) {
+    case "run_finished":
+      finishDownload(data.ok === false ? "error" : "completed");
+      break;
+    case "run_cancelled":
+      finishDownload("cancelled");
+      break;
+    case "run_error":
+      finishDownload("error");
+      break;
+    case "run_started":
+    case "book_started":
+    case "page_progress":
+      break;
+    default:
+      return;
+  }
+  lastProgressEvent = data;
+  renderProgress(data);
 }
 
 const THEME_KEY = "manga_web_theme";
@@ -170,25 +169,33 @@ function applyTheme(value) {
   if (sel) sel.value = v;
 }
 
-function initTheme() {
-  let stored = localStorage.getItem(THEME_KEY);
-  if (!THEME_VALUES.has(stored)) {
-    stored = "system";
+function readPreference(key) {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
   }
-  applyTheme(stored);
+}
+
+function initTheme() {
+  applyTheme(readPreference(THEME_KEY));
 
   const sel = document.getElementById("theme-select");
   if (!sel) return;
 
   sel.addEventListener("change", () => {
     const v = sel.value;
-    localStorage.setItem(THEME_KEY, v);
     applyTheme(v);
+    try {
+      localStorage.setItem(THEME_KEY, v);
+    } catch {
+      // 瀏覽器禁止儲存偏好時，仍套用本頁主題。
+    }
   });
 }
 
 function initI18n() {
-  const stored = localStorage.getItem("manga_web_lang");
+  const stored = readPreference("manga_web_lang");
   let initial = "zh-Hant";
   if (stored === "en" || stored === "zh-Hant") {
     initial = stored;
@@ -204,7 +211,9 @@ function initI18n() {
     sel.addEventListener("change", () => {
       window.MangaI18n.setLang(sel.value);
       window.MangaI18n.applyDom();
-      resetDownloadProgress();
+      for (const [el, { key, kind, vars }] of messages) setMsg(el, key, kind, vars);
+      syncDraft();
+      renderProgress(lastProgressEvent);
       syncDownloadPrimaryButton();
     });
   }
@@ -229,27 +238,79 @@ function detailFromErrorBody(body) {
   return t("error.request_failed");
 }
 
+const form = document.getElementById("env-form");
+const advanced = document.getElementById("advanced");
+const envMsg = document.getElementById("env-msg");
+const startMsg = document.getElementById("start-msg");
+const urlEl = document.getElementById("viewer-url-paste");
+const appendBtn = document.getElementById("btn-append-id");
+const fields = Array.from(form.elements).filter((field) => field.name.startsWith("MANGA_"));
+let savedEnv = null;
+let envBusy = false;
+
+function syncDraft() {
+  const status = document.getElementById("draft-status");
+  const dirty = savedEnv && fields.some((field) => field.value !== savedEnv[field.name]);
+  const state = savedEnv ? (dirty ? "dirty" : "saved") : envBusy ? "loading" : "unknown";
+  status.dataset.state = state;
+  const label = t("draft." + state);
+  if (status.textContent !== label) status.textContent = label;
+}
+
+function setEnvBusy(busy) {
+  envBusy = busy;
+  for (const field of fields) field.disabled = busy;
+  urlEl.disabled = busy;
+  appendBtn.disabled = busy;
+  for (const el of form.elements) {
+    if (el.type === "submit") el.disabled = busy;
+  }
+  syncDraft();
+  syncDownloadPrimaryButton();
+}
+
+function editEnv() {
+  setMsg(envMsg, null);
+  syncDraft();
+}
+
+form.addEventListener("input", editEnv);
+form.addEventListener("change", syncDraft);
+form.addEventListener("invalid", (event) => {
+  if (advanced.contains(event.target)) advanced.open = true;
+}, true);
+
 async function loadEnv() {
   const res = await fetch("/api/env");
   if (!res.ok) throw new Error(t("error.get_env", { status: res.status }));
   const data = await res.json();
-  const form = document.getElementById("env-form");
-  for (const [k, v] of Object.entries(data)) {
-    const field = form.elements.namedItem(k);
-    if (!field) continue;
-    field.value = v == null ? "" : String(v);
+  if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error(t("error.request_failed"));
+  savedEnv = {};
+  for (const field of fields) {
+    const value = data[field.name] ?? "";
+    field.value = field.name === "MANGA_COOKIES" && value ? "***masked***" : value;
+    savedEnv[field.name] = field.value;
   }
 }
 
-document.getElementById("env-form").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const form = e.target;
+// .env 逐行讀取設定，網址比對與儲存都需使用單行清單。
+function idsForApi(value) {
+  if (!/[\r\n]/.test(value)) return value;
+  return value.split(/[,\r\n]/).map((id) => id.trim()).filter(Boolean).join(",");
+}
+
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (envBusy) return;
   const body = {};
-  const fd = new FormData(form);
-  for (const [k, v] of fd.entries()) {
-    if (String(v).trim() !== "") body[k] = String(v);
+  for (const { name, value } of fields) {
+    if (!value.trim() || (name === "MANGA_COOKIES" && value === "***masked***")) continue;
+    body[name] = name === "MANGA_IDS" ? idsForApi(value) : value;
   }
-  const msg = document.getElementById("env-msg");
+  const focus = document.activeElement;
+  setEnvBusy(true);
+  setMsg(envMsg, "msg.saving");
+  let written = false;
   try {
     const res = await fetch("/api/env", {
       method: "PUT",
@@ -257,161 +318,172 @@ document.getElementById("env-form").addEventListener("submit", async (e) => {
       body: JSON.stringify(body),
     });
     if (!res.ok) {
-      const detail = await res.json().catch(() => ({}));
-      throw new Error(detailFromErrorBody(detail) || res.statusText);
+      const error = await res.json().catch(() => ({}));
+      if (res.status === 400 || res.status === 422) advanced.open = true;
+      throw new Error(error.detail ? detailFromErrorBody(error) : "HTTP " + res.status);
     }
-    setMsg(msg, t("msg.saved"), "success");
+    written = true;
+    if (body.MANGA_COOKIES) form.elements.namedItem("MANGA_COOKIES").value = "***masked***";
     await loadEnv();
+    setMsg(envMsg, "msg.saved", "success");
   } catch (err) {
-    setMsg(msg, String(err.message || err), true);
+    if (written) savedEnv = null;
+    setMsg(envMsg, written ? "error.reload" : "error.save", "error", { reason: err.message });
+  } finally {
+    setEnvBusy(false);
+    if (document.activeElement === document.body) focus?.focus();
   }
 });
 
-document.getElementById("btn-start").addEventListener("click", async () => {
-  const msg = document.getElementById("start-msg");
-  const log = document.getElementById("log");
+async function stopDownload() {
+  const jobId = downloadJobId;
+  downloadUiPhase = "stopping";
+  setMsg(startMsg, "msg.stopping");
+  syncDownloadPrimaryButton();
+  try {
+    const res = await fetch("/api/download/stop", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ job_id: jobId }),
+    });
+    if (res.ok || downloadJobId !== jobId || !downloadEs) return;
+    setMsg(startMsg, "error.stop_failed", "error", { status: res.status });
+  } catch (err) {
+    // 結束事件可能比停止請求更早抵達。
+    if (downloadJobId !== jobId || !downloadEs) return;
+    setMsg(startMsg, "error.reason", "error", { reason: err.message });
+  }
+  downloadUiPhase = "running";
+  syncDownloadPrimaryButton();
+}
 
+function streamFailed() {
+  // 斷線時無法確認背景工作是否結束，收尾期間仍須防止重複啟動。
   if (downloadUiPhase === "stopping") {
-    return;
+    downloadEs?.close();
+    downloadEs = null;
+  } else {
+    finishDownload("disconnected");
   }
+  lastProgressEvent = { type: "disconnected" };
+  renderProgress(lastProgressEvent);
+  setMsg(startMsg, "error.stream_hint", "error");
+}
 
-  if (downloadUiPhase === "running") {
-    if (!downloadJobId) return;
-    downloadUiPhase = "stopping";
-    syncDownloadPrimaryButton();
+function watchDownload(jobId, log) {
+  const es = new EventSource("/api/download/stream/" + encodeURIComponent(jobId));
+  downloadEs = es;
+  es.onmessage = (ev) => {
+    if (downloadEs !== es) return;
+    let line;
     try {
-      const res = await fetch("/api/download/stop", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ job_id: downloadJobId }),
-      });
-      if (!res.ok) {
-        const detail = await res.json().catch(() => ({}));
-        throw new Error(
-          detailFromErrorBody(detail) || t("error.stop_failed", { status: res.status }),
-        );
-      }
-    } catch (err) {
-      setMsg(msg, String(err.message || err), true);
-      downloadUiPhase = "running";
-      syncDownloadPrimaryButton();
+      line = JSON.parse(ev.data);
+    } catch {
+      line = ev.data;
     }
-    return;
-  }
+    applyDownloadProgressEvent(line);
+    log.append(JSON.stringify(line, null, 2) + "\n");
+    log.scrollTop = log.scrollHeight;
+  };
+  es.onerror = () => {
+    if (downloadEs === es) streamFailed();
+  };
+}
 
-  log.textContent = "";
+document.getElementById("btn-start").addEventListener("click", async () => {
+  if (downloadUiPhase === "running") return stopDownload();
+  if (downloadUiPhase === "stopping" || downloadUiPhase === "starting" || envBusy) return;
+
+  downloadUiPhase = "starting";
+  syncDownloadPrimaryButton();
+  setMsg(startMsg, null);
   resetDownloadProgress();
   try {
     const res = await fetch("/api/download/start", { method: "POST" });
+    const data = await res.json().catch(() => ({}));
     if (res.status === 409) {
-      const j = await res.json().catch(() => ({}));
-      const d = j.detail;
-      const jid = typeof d === "object" && d && d.job_id ? d.job_id : "";
-      const busy = t("msg.download_busy");
-      const jidPart = jid ? " " + t("msg.job_id", { id: jid }) : "";
-      setMsg(msg, busy + jidPart, true);
+      finishDownload("error");
+      const id = data.detail?.job_id;
+      setMsg(startMsg, id ? "msg.busy_id" : "msg.download_busy", "error", { id });
       return;
     }
-    if (!res.ok) throw new Error(t("error.start_failed", { status: res.status }));
-    const { job_id: jobId } = await res.json();
-    downloadJobId = jobId;
+    if (!res.ok || !data.job_id) {
+      finishDownload("error");
+      if (data.detail) {
+        lastProgressEvent = { type: "run_error", message: detailFromErrorBody(data) };
+        renderProgress(lastProgressEvent);
+      }
+      setMsg(startMsg, "error.start_failed", "error", { status: res.status });
+      return;
+    }
+    const log = document.getElementById("log");
+    log.textContent = "";
+    downloadJobId = data.job_id;
     downloadUiPhase = "running";
     syncDownloadPrimaryButton();
-    setMsg(msg, t("msg.job_started", { id: jobId }), "success");
-
-    const es = new EventSource("/api/download/stream/" + encodeURIComponent(jobId));
-    downloadEs = es;
-    es.onmessage = (ev) => {
-      let line;
-      try {
-        line = JSON.parse(ev.data);
-      } catch {
-        line = ev.data;
-      }
-      applyDownloadProgressEvent(line);
-      log.textContent += JSON.stringify(line, null, 2) + "\n";
-      log.scrollTop = log.scrollHeight;
-    };
-    es.onerror = () => {
-      closeDownloadEventSource();
-      downloadJobId = null;
-      downloadUiPhase = "idle";
-      syncDownloadPrimaryButton();
-    };
+    setMsg(startMsg, "msg.job_started", "success", { id: downloadJobId });
+    watchDownload(downloadJobId, log);
   } catch (err) {
-    downloadJobId = null;
-    downloadUiPhase = "idle";
-    syncDownloadPrimaryButton();
-    setMsg(msg, String(err.message || err), true);
+    if (downloadJobId) return streamFailed();
+    finishDownload("error");
+    setMsg(startMsg, "error.reason", "error", { reason: err.message });
   }
 });
 
-document.getElementById("btn-append-id").addEventListener("click", async () => {
-  const envMsg = document.getElementById("env-msg");
-  const form = document.getElementById("env-form");
-  const urlEl = document.getElementById("viewer-url-paste");
-  const url = urlEl ? String(urlEl.value || "").trim() : "";
-  const idsField = form.elements.namedItem("MANGA_IDS");
-  const tplField = form.elements.namedItem("MANGA_VIEWER_URL_TEMPLATE");
-  const mangaIds = idsField ? String(idsField.value || "") : "";
-  const templateRaw = tplField ? String(tplField.value || "") : "";
+urlEl.addEventListener("keydown", (event) => {
+  if (event.key !== "Enter" || event.isComposing) return;
+  event.preventDefault();
+  appendBtn.click();
+});
 
+appendBtn.addEventListener("click", async () => {
+  if (envBusy) return;
+  const url = urlEl.value.trim();
+  if (!url || !urlEl.validity.valid) {
+    setMsg(envMsg, "manga_id.invalid", "error");
+    urlEl.focus();
+    return;
+  }
+  const idsField = form.elements.namedItem("MANGA_IDS");
   const payload = {
     url,
-    MANGA_IDS: mangaIds,
-    MANGA_VIEWER_URL_TEMPLATE: templateRaw.trim() === "" ? "" : templateRaw,
+    MANGA_IDS: idsForApi(idsField.value),
+    MANGA_VIEWER_URL_TEMPLATE: form.elements.namedItem("MANGA_VIEWER_URL_TEMPLATE").value.trim(),
   };
-
+  setEnvBusy(true);
   try {
     const res = await fetch("/api/env/manga-id-from-url", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     });
-    const data = await res.json().catch(() => ({}));
-
+    const data = await res.json();
     if (res.status === 400) {
-      setMsg(envMsg, detailFromErrorBody(data), true);
-      return;
+      if (String(data.detail).includes("MANGA_VIEWER_URL_TEMPLATE")) advanced.open = true;
+      setMsg(envMsg, "manga_id.invalid", "error");
+    } else if (!res.ok) {
+      setMsg(envMsg, "error.request_failed", "error");
+    } else if (data.result === "appended" && typeof data.manga_ids === "string") {
+      idsField.value = data.manga_ids;
+      urlEl.value = "";
+      setMsg(envMsg, "manga_id.appended", "success");
+    } else if (data.result === "duplicate") {
+      setMsg(envMsg, "manga_id.duplicate");
+    } else {
+      setMsg(envMsg, "error.request_failed", "error");
     }
-
-    if (!res.ok) {
-      setMsg(
-        envMsg,
-        detailFromErrorBody(data) || t("error.request_failed") + " (" + res.status + ")",
-        true,
-      );
-      return;
-    }
-
-    const result = data.result;
-    const messageZh = data.message_zh != null ? String(data.message_zh) : "";
-
-    if (result === "appended") {
-      if (idsField && data.manga_ids != null) {
-        idsField.value = String(data.manga_ids);
-      }
-      setMsg(envMsg, messageZh || t("manga_id.appended"), "success");
-      if (urlEl) urlEl.value = "";
-      return;
-    }
-
-    if (result === "duplicate") {
-      setMsg(envMsg, messageZh || t("manga_id.duplicate"), false);
-      return;
-    }
-
-    setMsg(envMsg, messageZh || JSON.stringify(data), false);
   } catch (err) {
-    setMsg(envMsg, String(err.message || err), true);
+    setMsg(envMsg, "error.reason", "error", { reason: err.message });
+  } finally {
+    setEnvBusy(false);
+    if (document.activeElement === document.body) urlEl.focus();
   }
 });
 
 initI18n();
 initTheme();
 resetDownloadProgress();
-syncDownloadPrimaryButton();
-
+setEnvBusy(true);
 loadEnv().catch((err) => {
-  setMsg(document.getElementById("env-msg"), String(err.message || err), true);
-});
+  setMsg(envMsg, "error.reason", "error", { reason: err.message });
+}).finally(() => setEnvBusy(false));

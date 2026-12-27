@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 240">
+  <defs>
+    <pattern id="dots" width="4" height="4" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r=".95" fill="#343436"/>
+    </pattern>
+    <pattern id="ink" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(36)">
+      <path stroke="#262628" stroke-width="2" d="M1 0v6"/>
+    </pattern>
+    <path id="pine" d="M0 0l-3 11 2-1-6 11 4-2-7 11 6-2-9 13 11-3v8h4v-8l11 3-9-13 6 2-7-11 4 2-6-11 2 1Z"/>
+    <g id="grove">
+      <use href="#pine" transform="translate(0 9) scale(.7)"/>
+      <use href="#pine" x="12"/>
+      <use href="#pine" transform="translate(22 15) scale(.7)"/>
+      <use href="#pine" transform="translate(36 -9) scale(1.2)"/>
+      <use href="#pine" x="50" y="4"/>
+      <use href="#pine" x="61" y="10"/>
+    </g>
+  </defs>
+  <circle cx="458" cy="99" r="71" fill="#dc4935"/>
+  <path fill="#fff" d="M351 79l96-3 23 3-43 1 13 2-87 1zm118-23 131-4v5h-55l18 2-77 1 38-3zM238 114l133-3 57 3-78 1 23 3-130-1z"/>
+  <path fill="#bebfbe" d="M0 159l57-9 51 19 82-21 28 5 66-31 27 9 81-19 57 14 68-28 19 6 64-32v168H0z"/>
+  <path fill="url(#dots)" d="M0 157l57-9 51 19 82-21 28 5 66-31 27 9 81-19 57 14 68-28 19 6 64-32v168H0z"/>
+  <path fill="#45464a" d="M60 212l167-60 44-23 11-3 41-33 4 1 12-7 9 2 16-2 9 6 6 1 16 15 32 20 8 1 50 26 115 36v48H60z"/>
+  <path fill="#faf9f5" d="M154 182l74-31 44-23 9-3 42-32 4 1 12-7 9 2 16-2 9 6 6 1 16 15 33 21-35-14 18 15-32-21 6 15-17-20 7 23-13-12-4-15-5 10-3-9-13 32 2-21-21 39 9-29-7 4-21 32 13-28-38 34 29-34-61 43 40-35-63 38 18-15z"/>
+  <path fill="url(#ink)" d="M88 208l178-63 63-48-27 52 32-37-31 71-71 19z"/>
+  <path fill="#f8f7f3" d="M0 176l215 8 67-5-27-4 101 2-25 3 115 1-40 5 194-5v59H0z"/>
+  <path fill="url(#dots)" d="M0 182l272 7-51 3 194-2-49 5 234-2v47H0z"/>
+  <path fill="#656569" d="M0 158l27 4 39 17 25-3 67 21 40-4 65 17 102-16 40-1 62-20 32-17 58-8 43-29v121H0z"/>
+  <g fill="#232427">
+    <path d="M0 169l96 26 32 1 68 23 78 13 85-21 37-4 67-28 118-25 19-12v98H0z"/>
+    <use href="#grove" transform="translate(0 116) scale(1.6)"/>
+    <use href="#grove" transform="translate(95 162) scale(1.1)"/>
+    <use href="#grove" transform="translate(166 191) scale(.73)"/>
+    <use href="#grove" transform="translate(215 210) scale(.45)"/>
+    <use href="#grove" transform="translate(311 207) scale(.46)"/>
+    <use href="#grove" transform="translate(342 192) scale(.56)"/>
+    <use href="#grove" transform="translate(381 177) scale(.72)"/>
+    <use href="#grove" transform="translate(432 152) scale(.88)"/>
+    <use href="#grove" transform="translate(480 134) scale(1.16)"/>
+    <use href="#grove" transform="translate(553 83) scale(1.95)"/>
+    <path d="M247 77q10-1 16 5 3-7 15-9-12 5-14 14-7-8-17-10m26-18q8 0 12 4 4-6 11-6-7 2-11 10-5-6-12-8m-51 38q8-1 12 3 3-5 9-6-7 4-8 9-6-5-13-6"/>
+  </g>
+</svg>
