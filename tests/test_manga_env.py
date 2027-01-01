@@ -105,3 +105,27 @@ def test_sanitize_pipe_segment():
 
 def test_sanitize_fallback_id():
     assert sanitize_download_folder_name("   ", "237928") == "browserViewer-237928"
+
+
+def test_auto_resolution(tmp_path, monkeypatch):
+    from config import load_manga_config
+    from main_env import downloader_kwargs_for_env
+    from downloader import Downloader
+
+    from unittest.mock import MagicMock
+    browser = MagicMock()
+    monkeypatch.setattr("downloader.uc.Chrome", lambda **kw: browser)
+    monkeypatch.setattr("downloader._ensure_writable_home_for_uc", lambda: None)
+    assert parse_manga_res(" auto ") == "auto"
+    path = tmp_path / ".env"
+    path.write_text("MANGA_RES=auto\nMANGA_COOKIES=a=b\nMANGA_IDS=1\nMANGA_SLEEP_TIME=1\n")
+    for key in ("MANGA_RES", "MANGA_COOKIES", "MANGA_IDS", "MANGA_SLEEP_TIME"):
+        monkeypatch.setenv(key, "800x600")
+    cfg = load_manga_config(str(path))
+    kwargs = downloader_kwargs_for_env(cfg)
+    assert kwargs["res"] == cfg.res == "auto"
+    for value, size in [("auto", (1445, 2048)), ((800, 600), (800, 600))]:
+        dl = Downloader(**dict(kwargs, res=value))
+        assert dl.res == size
+        browser.set_window_size.assert_called_with(*size)
+        assert dl.auto_resolution == (value == "auto")

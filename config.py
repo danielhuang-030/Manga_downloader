@@ -10,6 +10,7 @@ from typing import Mapping, NamedTuple
 from dotenv import dotenv_values, load_dotenv
 
 from manga_env import (
+    Resolution,
     parse_manga_ids,
     parse_manga_res,
     parse_viewer_url_template,
@@ -19,7 +20,7 @@ from manga_env import (
 
 class MangaConfig(NamedTuple):
     cookies: str
-    res: tuple[int, int]
+    res: Resolution
     sleep_time: float
     viewer_ids: list[str]
     viewer_url_template: str

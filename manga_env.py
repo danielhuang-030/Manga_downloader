@@ -4,7 +4,7 @@ Parse manga-related environment strings and safe download folder names (no I/O).
 from __future__ import annotations
 
 import re
-from typing import Literal, Mapping
+from typing import Literal, Mapping, Tuple, Union
 from urllib.parse import urldefrag, urlparse, urlunparse
 
 # 預設：Bookwalker 台灣 browserViewer；多站點時可於 .env 覆寫 MANGA_VIEWER_URL_TEMPLATE。
@@ -59,12 +59,18 @@ def extract_viewer_id_from_url(url: str, template: str) -> str | None:
     return m.group(1) if m else None
 
 
-def parse_manga_res(value: str) -> tuple[int, int]:
-    """Parse MANGA_RES as '{width}x{height}' (ASCII x only)."""
+Resolution = Union[Tuple[int, int], Literal["auto"]]
+AUTO_WINDOW = (1445, 2048)
+
+
+def parse_manga_res(value: str) -> Resolution:
+    """接受手動視窗寬高或 BookWalker 逐頁自動模式。"""
     s = (value or "").strip()
+    if s == "auto":
+        return "auto"
     m = _RES_PATTERN.fullmatch(s)
     if not m:
-        raise ValueError("MANGA_RES must match widthxheight, e.g. 1445x2048")
+        raise ValueError("MANGA_RES 須為 auto 或 widthxheight，例如 1445x2048")
 
     return int(m.group(1)), int(m.group(2))
 

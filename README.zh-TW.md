@@ -79,6 +79,8 @@ docker compose --env-file compose.env run --rm python python -m pytest tests/ -v
 
 傳給 pytest 的額外參數可直接加在腳本後方，例如：`./scripts/docker-test.sh tests/test_env_store.py -q`
 
+畫布測試需要 Chrome 和版本相容的 ChromeDriver。請在測試環境內將 `chromedriver` 放入 PATH，或將 `CHROMEDRIVER` 設為執行檔路徑。可用 `python -m pytest -q -rs tests/test_bookwalker_capture.py` 檢查是否略過。
+
 ---
 
 ## Web UI（本機，選用）
@@ -134,7 +136,7 @@ Compose 會將 Web UI 發布到**主機所有 IPv4 介面**（`0.0.0.0`），包
 2. 依 `.env.example` 註解填寫至少：
 
    - `MANGA_COOKIES`：與 `main.py` 相同格式的 cookie 字串（多為 `name=value; ...`）。
-   - `MANGA_RES`：寬高，格式 `寬x高`，例如 `1445x2048`（僅 ASCII 小寫 `x`）。
+   - `MANGA_RES` 可填 `寬x高`（小寫 ASCII `x`，例如 `1445x2048`）或 `auto`。BookWalker 台灣及日本站在自動模式下逐頁嘗試取得閱讀器縮放前的完整畫布。若無法辨識，會記錄警告並改用當頁可見畫布，可能縮放或含留白。下一頁會重新嘗試。自動模式使用 `1445x2048` 視窗，其他站點沿用原擷取方式。裁切設定仍生效。改回手動寬高即可停用。
    - `MANGA_SLEEP_TIME`：每頁下載間隔（秒，可為小數）。
    - `MANGA_IDS`：`browserViewer` 的數字 ID，多筆以英文逗號分隔。
 
@@ -175,7 +177,7 @@ python main.py
 | 變數 | 必填 | 說明 |
 |------|------|------|
 | `MANGA_COOKIES` | 是 | Cookie 字串 |
-| `MANGA_RES` | 是 | `寬x高` |
+| `MANGA_RES` | 是 | `寬x高` / `auto` |
 | `MANGA_SLEEP_TIME` | 是 | 每頁間隔（秒） |
 | `MANGA_IDS` | 是 | 逗號分隔的 viewer ID |
 | `MANGA_VIEWER_URL_TEMPLATE` | 否 | 含 `{id}` 的網址模板 |

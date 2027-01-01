@@ -5,6 +5,7 @@ import base64
 
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
+from website_actions.bookwalker_capture import BookwalkerCapture
 
 try:
     from abstract_website_actions import WebsiteActions
@@ -25,6 +26,7 @@ class BookwalkerTW(WebsiteActions):
     '''
     bookwalker.com.tw
     '''
+    capture_factory = BookwalkerCapture
     login_url = 'https://www.bookwalker.com.tw/user/login'
     # Match browser Set-Cookie Domain=.bookwalker.com.tw so pcreader.bookwalker.com.tw sees session.
     cookie_domain = '.bookwalker.com.tw'

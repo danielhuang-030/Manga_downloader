@@ -5,6 +5,7 @@ import base64
 
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
+from website_actions.bookwalker_capture import BookwalkerCapture
 
 try:
     from abstract_website_actions import WebsiteActions
@@ -25,6 +26,7 @@ class BookwalkerJP(WebsiteActions):
     '''
     bookwalker.jp
     '''
+    capture_factory = BookwalkerCapture
     login_url = 'https://member.bookwalker.jp/app/03/login'
     cookie_domain = '.bookwalker.jp'
     js = ''
