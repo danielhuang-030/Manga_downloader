@@ -8,6 +8,7 @@ import random
 import re
 import subprocess
 import time
+from contextlib import contextmanager
 from io import BytesIO
 from pathlib import Path
 from PIL import ImageOps
@@ -20,8 +21,11 @@ from selenium.webdriver.support.ui import WebDriverWait
 from website_actions import *
 from website_actions.abstract_website_actions import WebsiteActions
 
-from manga_env import DEFAULT_VIEWER_URL_TEMPLATE, sanitize_download_folder_name
+from manga_env import AUTO_WINDOW, DEFAULT_VIEWER_URL_TEMPLATE, sanitize_download_folder_name
 from progress_support import emit_progress
+from website_actions.bookwalker_capture import CaptureUnavailable, visible_page_png
+
+CAPTURE_TIMEOUT = 2.0
 
 logging.basicConfig(format='[%(levelname)s](%(name)s) %(asctime)s : %(message)s',
                     datefmt='%Y-%m-%d %H:%M:%S', level=logging.INFO)
@@ -140,7 +144,9 @@ class Downloader:
             self.imgdir = imgdir
 
         self.cookies = get_cookie_dict(cookies)
-        self.res = res
+        self._capture = None
+        self.auto_resolution = res == "auto"
+        self.res = AUTO_WINDOW if self.auto_resolution else res
         self.sleep_time = sleep_time
         self.loading_wait_time = loading_wait_time
         self.cut_image = cut_image
@@ -270,6 +276,68 @@ class Downloader:
         logging.info('Preparing for downloading...')
         time.sleep(self.loading_wait_time)
 
+    @contextmanager
+    def _book_capture(self):
+        factory = getattr(type(self.actions_class), "capture_factory", None)
+        if not self.auto_resolution or not factory:
+            yield
+            return
+        self._capture = factory(self.driver)
+        try:
+            self._install_error = None
+            try:
+                self._capture.install()
+            except CaptureUnavailable as error:
+                self._install_error = error.reason
+            yield
+        finally:
+            capture, self._capture = self._capture, None
+            try:
+                capture.close()
+            except Exception:
+                logging.warning("清理閱讀器觀測器失敗")
+
+    def _move_to_page(self, index):
+        if self._capture:
+            self._page_error = self._install_error
+            try:
+                self._capture.begin(index + 1)
+            except CaptureUnavailable as error:
+                self._page_error = error.reason
+        self.actions_class.move_to_page(self.driver, index)
+
+    def _page_bytes(self, page):
+        if not self._capture:
+            return self.actions_class.get_imgdata(self.driver, page)
+
+        def on_page(driver):
+            self._check_cancel()
+            return self.actions_class.get_now_page(driver) == page
+
+        WebDriverWait(self.driver, 300).until(on_page)
+        deadline = time.monotonic() + CAPTURE_TIMEOUT
+        while True:
+            self._check_cancel()
+            if not self._page_error:
+                try:
+                    return self._capture.read(page)
+                except CaptureUnavailable as error:
+                    reason = error.reason
+            else:
+                reason = self._page_error
+
+            self._check_cancel()
+            if self._page_error or time.monotonic() >= deadline:
+                try:
+                    data = visible_page_png(self.driver, page)
+                except CaptureUnavailable:
+                    if time.monotonic() >= deadline:
+                        raise
+                else:
+                    logging.warning("第 %d 頁自動擷取失敗（%s），改用可見畫布", page, reason)
+                    return data
+            time.sleep(0.1)
+
     def download_book(self, this_image_dir, skip_before_download=False, progress_book_id=None):
         driver = self.driver
         logging.info('Run before downloading...')
@@ -282,20 +350,21 @@ class Downloader:
             end_page = page_count
             if self.end_page and self.end_page <= page_count:
                 end_page = self.end_page
-            self.actions_class.move_to_page(driver, self.start_page)
+            self._move_to_page(self.start_page)
 
             time.sleep(self.sleep_time)
 
             for i in range(self.start_page, end_page):
                 self._check_cancel()
                 self.actions_class.wait_loading(driver)
-                image_data = self.actions_class.get_imgdata(driver, i + 1)
+                image_data = self._page_bytes(i + 1)
+                self._check_cancel()
                 with open(this_image_dir + self.file_name_model % i, 'wb') as img_file:
                     if self.cut_image is None:
                         img_file.write(image_data)
                     elif self.cut_image == "dynamic":
                         org_img = pil_image.open(BytesIO(image_data))
-                        if self.image_box is None:
+                        if self._capture or self.image_box is None:
                             org_img.load()
                             invert_im = org_img.convert("RGB")
                             invert_im = ImageOps.invert(invert_im)
@@ -322,7 +391,7 @@ class Downloader:
                     self.image_box = None
                     return
 
-                self.actions_class.move_to_page(driver, i + 1)
+                self._move_to_page(i + 1)
 
                 WebDriverWait(driver, 300).until_not(
                     lambda x: self.actions_class.get_now_page(x) == i + 1)
@@ -353,6 +422,10 @@ class Downloader:
         if book_index == 0:
             self.login()
 
+        with self._book_capture():
+            self._download_viewer_pages(book_index, viewer_id, url)
+
+    def _download_viewer_pages(self, book_index, viewer_id, url):
         driver = self.driver
         logging.info("Starting viewer id %s", viewer_id)
         driver.get(url)
@@ -454,8 +527,9 @@ class Downloader:
                     "title": t_img_dir,
                 },
             )
-            self.prepare_download(t_img_dir, t_manga_url)
-            self.download_book(t_img_dir, progress_book_id=t_img_dir)
+            with self._book_capture():
+                self.prepare_download(t_img_dir, t_manga_url)
+                self.download_book(t_img_dir, progress_book_id=t_img_dir)
             logging.info("Finished download manga %d, imgdir: %s",
                          i + 1, t_img_dir)
             time.sleep(2)

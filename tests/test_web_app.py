@@ -364,3 +364,29 @@ def test_terminal_after_release(tmp_path, monkeypatch, terminal):
         new_job = retry.json()["job_id"]
         assert new_job != job
         client.get("/api/download/stream/" + new_job)
+
+
+def test_auto_resolution_roundtrip(tmp_path, monkeypatch):
+    import web_app
+
+    path = tmp_path / ".env"
+    monkeypatch.setattr(web_app, "ENV_PATH", path)
+    _write_minimal_env(path)
+    client = TestClient(web_app.app)
+    assert client.put("/api/env", json={"MANGA_RES": "auto"}).status_code == 200
+    assert client.get("/api/env").json()["MANGA_RES"] == "auto"
+    saved = path.read_bytes()
+    assert client.put("/api/env", json={"MANGA_RES": "autoX"}).status_code == 400
+    assert path.read_bytes() == saved
+
+
+def test_resolution_help():
+    import web_app
+
+    client = TestClient(web_app.app)
+    html = client.get("/").text
+    assert 'name="MANGA_RES"' in html
+    assert "auto" in html.split('data-i18n="env.res">')[1].split("<")[0]
+    labels = [line for line in client.get("/static/i18n.js").text.splitlines() if '"env.res"' in line]
+    assert len(labels) == 2
+    assert all("auto" in label and "BookWalker" in label for label in labels)

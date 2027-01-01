@@ -76,6 +76,8 @@ Equivalent with the wrapper:
 
 Pass extra pytest args after the test script, e.g. `./scripts/docker-test.sh tests/test_env_store.py -q`.
 
+The Canvas tests require Chrome and a compatible ChromeDriver. Put `chromedriver` on PATH or set `CHROMEDRIVER` to its executable path inside the test environment. Run `python -m pytest -q -rs tests/test_bookwalker_capture.py` to see skipped tests.
+
 ---
 
 ## Web UI (local, optional)
@@ -129,7 +131,7 @@ To use port 9000, run `MANGA_WEB_PORT=9000 ./scripts/compose.sh up web` in place
 2. Fill in at least the following (see comments in `.env.example`):
 
    - `MANGA_COOKIES`: cookie string in the same format as `main.py` (typically `name=value; ...`).
-   - `MANGA_RES`: width and height as `WIDTHxHEIGHT`, e.g. `1445x2048` (ASCII `x` only).
+   - Set `MANGA_RES` to `WIDTHxHEIGHT` (lowercase ASCII `x`, e.g. `1445x2048`) or `auto`. On BookWalker TW and JP, auto tries to export each page before the reader scales it. If detection fails, a warning is logged and the visible canvas is used for that page, possibly with scaling or margins. Detection resumes on the next page. Auto uses a `1445x2048` window and keeps existing capture methods on other sites. Cropping still applies. Set explicit dimensions to disable auto.
    - `MANGA_SLEEP_TIME`: delay between pages in seconds (decimals allowed).
    - `MANGA_IDS`: numeric `browserViewer` IDs, comma-separated.
 
@@ -170,7 +172,7 @@ python main.py
 | Variable | Required | Description |
 |----------|----------|-------------|
 | `MANGA_COOKIES` | yes | Cookie string |
-| `MANGA_RES` | yes | `WIDTHxHEIGHT` |
+| `MANGA_RES` | yes | `WIDTHxHEIGHT` / `auto` |
 | `MANGA_SLEEP_TIME` | yes | Seconds between pages |
 | `MANGA_IDS` | yes | Comma-separated viewer IDs |
 | `MANGA_VIEWER_URL_TEMPLATE` | no | URL template with `{id}` |
